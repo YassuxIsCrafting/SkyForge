@@ -1,5 +1,12 @@
 <title>SkyForge</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SkyForge">
+<link rel="apple-touch-icon" href="icon.svg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -31,6 +38,7 @@
       <label for="livery">Livrée <select id="livery"></select></label>
       <label for="spawn">Départ <select id="spawn"></select></label>
       <label for="tod">Heure <select id="tod"><option value="cycle">Cycle jour/nuit</option><option value="7">Aube (7 h)</option><option value="13">Midi</option><option value="19.3">Soir (19 h)</option><option value="23">Nuit</option></select></label>
+      <label for="quality">Qualité <select id="quality"><option value="low">Basse (téléphone)</option><option value="med">Moyenne</option><option value="high">Haute</option></select></label>
       <label for="weather">Météo <select id="weather"><option value="calm">Calme</option><option value="fair">Beau temps (thermiques)</option><option value="windy">Venteux (rafales)</option><option value="fog">Brouillard</option><option value="rain">Pluie</option></select></label>
     </div>
     <div class="spacer"></div>
@@ -76,8 +84,11 @@
 
   <!-- petit ecran : la navigation et les outils de l'atelier sont ranges ici (deplaces en JS) -->
   <div id="more" class="panel" hidden>
-    <div class="more-row"><button class="chip" id="b-stats" aria-pressed="false">Caractéristiques</button><button class="chip" id="b-full">Plein écran</button></div>
+    <div class="more-row"><button class="chip" id="b-stats" aria-pressed="false">Caractéristiques</button><button class="chip" id="b-full">Plein écran</button><button class="chip touch-only" id="b-tilt" aria-pressed="false">Inclinaison : désactivée</button></div>
   </div>
+
+  <!-- atelier au doigt : tourner / pivoter la piece choisie, partir voler -->
+  <div id="touch-build"><button class="tc-btn" data-bact="rot" title="Tourner la pièce (R)">Tourner <small id="tb-rot">0°</small></button><button class="tc-btn" data-bact="piv" title="Pivoter la pièce (F)">Pivoter <small id="tb-piv">0°</small></button><button class="tc-btn wide go" data-bact="fly">Voler ▶</button></div>
 
   <!-- commandes tactiles (appareils a ecran tactile, en vol) -->
   <div id="touch" aria-label="Commandes tactiles">
@@ -100,6 +111,24 @@
     </div>
     <div id="tc-photo"><button class="tc-btn wide" data-act="shot">Enregistrer l'image</button><button class="tc-btn wide" data-act="photo">Quitter</button></div>
   </div>
+</div>
+
+<div id="replay" class="panel" hidden aria-label="Replay">
+  <div class="rp-row">
+    <button class="chip" id="rp-play" aria-label="Lecture / pause">❚❚</button>
+    <input type="range" id="rp-seek" min="0" max="1000" value="0" aria-label="Position dans le replay">
+    <span class="label" id="rp-time">0:00</span>
+  </div>
+  <div class="rp-row">
+    <span class="label">Vitesse</span>
+    <span class="rp-group" id="rp-speed"><button class="chip" data-speed="0.25">¼</button><button class="chip" data-speed="0.5">½</button><button class="chip" data-speed="1" aria-pressed="true">1×</button><button class="chip" data-speed="2">2×</button></span>
+    <span class="label">Caméra</span>
+    <span class="rp-group" id="rp-cams"><button class="chip" data-rcam="follow" title="Tourne autour de l'avion et le suit">Suivre</button><button class="chip" data-rcam="tripod" title="Caméra posée là où elle est, qui vise l'avion">Trépied</button><button class="chip" data-rcam="free" title="Caméra libre : rien ne la suit">Libre</button><button class="chip" data-rcam="chase">Poursuite</button><button class="chip" data-rcam="cine">Cinéma</button><button class="chip" data-rcam="cockpit">Cockpit</button></span>
+    <span class="spacer"></span>
+    <button class="chip" id="rp-shot">Photo</button>
+    <button class="btn-main small" id="rp-exit">Quitter</button>
+  </div>
+  <small class="muted" id="rp-hint">Glisser : tourner · molette / pincer : zoom · clic droit / deux doigts : déplacer · Espace : pause · ← → : avancer · C : caméra</small>
 </div>
 
 <div id="rotate" role="alert"><div><b>Tournez votre téléphone</b><p>SkyForge se joue à l'horizontale.</p></div></div>
@@ -187,6 +216,7 @@
     <div class="row-btns" style="justify-content:center">
       <button class="btn-main" id="b-retry">Recommencer <kbd>R</kbd></button>
       <button class="btn-ghost" id="b-tobuild">Retour à l'atelier</button>
+      <button class="btn-ghost" id="b-replay">Revoir le crash <kbd>Y</kbd></button>
     </div>
   </div>
 </div>
@@ -855,6 +885,7 @@ function buildTrees(treeRoot, hangarRoot) {
     inst.forEach((im) => im.setMatrixAt(placed, tmp.matrix)); placed++;
   }
   inst.forEach((im) => { im.count = placed; im.instanceMatrix.needsUpdate = true; im.castShadow = false; im.receiveShadow = false; });
+  TREES.meshes = inst; TREES.placed = placed;
 
   hangarRoot.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   hangarRoot.position.set(-118, H0, -260); hangarRoot.rotation.y = -Math.PI / 2;
@@ -996,28 +1027,55 @@ function updateGhost(ev) {
     + ` · clic droit : revendre ${PARTS[design[pk.idx].type].name} (+${fmt(sell)} cr)`;
 }
 let downAt = null;
-canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
-canvas.addEventListener('pointermove', (e) => { if (mode === 'build' && !e.buttons) updateGhost(e); });
-canvas.addEventListener('pointerleave', () => { if (mode === 'build') { clearGhost(); $('tip').hidden = true; } });
+// Souris : la piece fantome suit le curseur, clic = acheter, clic droit = revendre.
+// Doigt : 1er toucher = apercu de la piece, 2e toucher au meme endroit = acheter ; appui long sur une piece = revendre.
+let tapAt = null, holdT = null, holdDone = false;
+canvas.addEventListener('pointerdown', (e) => {
+  downAt = { x: e.clientX, y: e.clientY };
+  if (mode !== 'build' || e.pointerType === 'mouse') return;
+  holdDone = false; clearTimeout(holdT);
+  holdT = setTimeout(() => { if (downAt && sellAt(e)) { holdDone = true; tapAt = null; if (navigator.vibrate) navigator.vibrate(30); } }, 550);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (mode === 'build' && e.pointerType === 'mouse' && !e.buttons) updateGhost(e);
+  if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) clearTimeout(holdT);   // le doigt bouge : on tourne la camera
+});
+canvas.addEventListener('pointerleave', (e) => { if (mode === 'build' && e.pointerType === 'mouse') { clearGhost(); $('tip').hidden = true; } });
+function buyPending(e) {
+  const cost = priceOf(pending.c) + (pending.m ? priceOf(pending.m) : 0);
+  if (!spend(cost)) { toast(`Fonds insuffisants : ${PARTS[pending.c.type].name} coûte ${fmt(cost)} cr, vous avez ${fmt(money)} cr.`, 'bad'); return; }
+  design.push(pending.c); if (pending.m) design.push(pending.m);
+  clearGhost(); rebuildCraftMeshes();
+  if (e.pointerType === 'mouse') updateGhost(e); else { $('tip').hidden = true; tapAt = null; }
+}
 canvas.addEventListener('pointerup', (e) => {
+  clearTimeout(holdT);
   if (mode !== 'build' || !downAt) return;
-  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5; downAt = null;
-  if (moved || e.button !== 0) return;
-  if (pending) {
-    const cost = priceOf(pending.c) + (pending.m ? priceOf(pending.m) : 0);
-    if (!spend(cost)) { toast(`Fonds insuffisants : ${PARTS[pending.c.type].name} coûte ${fmt(cost)} cr, vous avez ${fmt(money)} cr.`, 'bad'); return; }
-    design.push(pending.c); if (pending.m) design.push(pending.m);
-    clearGhost(); rebuildCraftMeshes(); updateGhost(e);
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8; downAt = null;
+  if (moved || e.button !== 0 || holdDone) return;
+  if (e.pointerType === 'mouse') { if (pending) buyPending(e); return; }
+  // toucher : confirmer si on retouche pres de l'apercu, sinon afficher un nouvel apercu
+  if (pending && tapAt && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 40) { buyPending(e); return; }
+  updateGhost(e); tapAt = pending ? { x: e.clientX, y: e.clientY } : null;
+  if (!$('tip').hidden) {
+    const tip = $('tip'); tip.style.left = `${Math.min(e.clientX + 14, innerWidth - 260)}px`; tip.style.top = `${Math.max(e.clientY - 60, 8)}px`;
+    tip.textContent = pending ? `Retouchez pour acheter ${PARTS[curType].name} · appui long sur une pièce pour la revendre` : 'Pas de place ici · appui long pour revendre';
   }
 });
-canvas.addEventListener('contextmenu', (e) => {
-  e.preventDefault(); if (mode !== 'build') return;
-  const pk = pick(e); if (!pk || design.length <= 1) return;
+// revendre la piece sous le pointeur (et sa jumelle en symetrie)
+function sellAt(e) {
+  const pk = pick(e); if (!pk || design.length <= 1) return false;
   const p = design[pk.idx]; const mi = design.findIndex((q, i) => i !== pk.idx && sym && q.type === p.type && Math.abs(q.pos.x + p.pos.x) < 0.01 && Math.abs(q.pos.y - p.pos.y) < 0.01 && Math.abs(q.pos.z - p.pos.z) < 0.01 && Math.abs(p.pos.x) > 0.05);
   const refund = priceOf(p) + (mi >= 0 ? priceOf(design[mi]) : 0);
   design = design.filter((_, i) => i !== pk.idx && i !== mi);
-  setMoney(money + refund); toast(isSandbox() ? 'Pièce retirée' : `Revendu : +${fmt(refund)} cr`, 'ok');
-  clearGhost(); rebuildCraftMeshes();
+  setMoney(money + refund); toast(isSandbox() ? 'Pièce retirée' : `${PARTS[p.type].name} revendu${mi >= 0 ? 's' : ''} : +${fmt(refund)} cr`, 'ok');
+  clearGhost(); $('tip').hidden = true; rebuildCraftMeshes();
+  return true;
+}
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault(); if (mode !== 'build') return;
+  if (IS_TOUCH && e.pointerType !== 'mouse') return;          // Android : l'appui long declenche deja la revente
+  sellAt(e);
 });
 
 function buildPalette() {
@@ -1704,7 +1762,9 @@ function showCrash(title, msg) {
     });
   }
   audio.set(0);
-  explode(st.pos.clone(), terrainH(st.pos.x, st.pos.z) < 0 && st.pos.y < 3);
+  const wet = terrainH(st.pos.x, st.pos.z) < 0 && st.pos.y < 3;
+  recordCrash(st.pos, wet);
+  explode(st.pos.clone(), wet);
 }
 
 /* ---------- explosion du crash : flash, boule de feu, etincelles, fumee, secousse, bruit ----------
@@ -2688,14 +2748,14 @@ function updateLighting() {
   hemi.intensity = 0.1 + 0.45 * day * (1 - 0.3 * w.overcast) + 0.08 * night;
   hemi.color.setRGB(lerp(0.3, 0.75, day), lerp(0.36, 0.85, day), lerp(0.55, 1, day));
   const fc = scene.fog.color.copy(DAY_FOG).lerp(GREY_FOG, w.overcast).lerp(DUSK_FOG, dusk * 0.55 * (1 - w.overcast)).lerp(NIGHT_FOG, night);
-  scene.fog.density = w.fog * (1 + night * 0.4);
+  scene.fog.density = w.fog * (1 + night * 0.4) * QUALITIES[QUALITY].fog;
   renderer.toneMappingExposure = lerp(0.55, 0.42, night) * (1 - 0.15 * w.overcast);
   sky.visible = true; sky.material.uniforms.mieCoefficient.value = 0.004 + w.overcast * 0.02;
   if (cloudDeck) { cloudDeck.visible = w.overcast > 0.4; cloudDeck.material.color.copy(fc).multiplyScalar(lerp(1.15, 0.5, night)); cloudDeck.material.opacity = 0.35 + 0.5 * w.overcast; }
   if (stars) stars.material.opacity = night * (1 - w.overcast);
-  if (Math.abs(elev - ENV.envElev) > 3) { ENV.envElev = elev; refreshEnvMap(); }
+  if (Math.abs(elev - ENV.envElev) > (QUALITY === 'low' && envTex ? 25 : 3)) { ENV.envElev = elev; refreshEnvMap(); }
   for (const m of nightMats) m.opacity = smooth(0.25, 0.75, night);
-  for (const c of cumulus) c.visible = w.thermals > 0;
+  for (const c of cumulus) c.visible = w.thermals > 0 && QUALITIES[QUALITY].decor;
   if (cloudMat) cloudMat.color.setScalar(lerp(1, 0.14, night) * (1 - 0.15 * dusk)).lerp(DUSK_FOG, dusk * 0.3);
   shadowDirty = true;
 }
@@ -3655,6 +3715,7 @@ function updateRadio(dt) {
    facteur de charge, statistiques, succes, atterrissages, cartes postales. */
 const fl = { air: false, airT: 0, groundT: 0, glide: 0, low: 0, fieldDone: false, cardT: 0, achT: 0, saveT: 0 };
 function flightStartTrack() {
+  recordReset();
   Object.assign(fl, { air: false, airT: 0, groundT: 0, glide: 0, low: 0, cardT: 0, achT: 0, saveT: 0, landedHere: true, wasDry: false });
   Object.assign(radio, { tookoff: false, lowFuel: false, t: 0 }); $('radio').hidden = true;
   st.vPrev = null; st.gS = 1;
@@ -3790,7 +3851,7 @@ function worldUpdate(dt) {
   if (ENV.hourMode === 'cycle' && !menuOpen()) { ENV.hour = (ENV.hour + dt / 75) % 24; }     // 1 h de jeu = 75 s
   ENV.lightT = (ENV.lightT || 0) + dt;
   if (ENV.lightT > 0.5) { ENV.lightT = 0; updateLighting(); }
-  updateSky(dt); updateBalloons(); updateBirds(); updateTraffic(dt);
+  updateSky(dt); if (QUALITY !== 'low') { updateBalloons(); updateBirds(); updateTraffic(dt); }
   animateFire(ENV.t); updateSpot();
 }
 function initWorldExtras(models) {
@@ -3817,7 +3878,8 @@ function initWorldLate() {
   $('b-plans').addEventListener('click', () => openBoard('plans'));
   $('board-close').addEventListener('click', () => { $('board').hidden = true; });
   setInterval(() => store('skyforge.hour', ENV.hour), 10000);
-  updateLighting();
+  $('quality').addEventListener('change', (e) => applyQuality(e.target.value, true));
+  applyQuality(QUALITY);
 }
 
 /* ============================== MODES ============================== */
@@ -3833,13 +3895,14 @@ function clearDebris() {
   clearRapierBodies();
 }
 function setMode(m) {
+  if (replay.on) stopReplay();
   if (m === 'fly' && design.length === 0) return;
   if (mode === 'fly') settleFlight();      // facture du vol qui se termine (carburant seulement, rien si crash)
   const hadDebris = !!debris || debrisBodies.length > 0 || st.parts.some((r) => r.broken);
   clearDebris();
   mode = m;
   document.body.classList.toggle('flying', m === 'fly'); setMoreOpen(false);
-  touchIn.pitch = touchIn.roll = touchIn.yaw = touchIn.brake = 0;
+  touchIn.pitch = touchIn.roll = touchIn.yaw = touchIn.brake = 0; touchIn.stick = false; tilt.n = null;   // nouveau vol : neutre de l'inclinaison repris
   $('m-build').setAttribute('aria-pressed', m === 'build'); $('m-fly').setAttribute('aria-pressed', m === 'fly');
   $('palette').hidden = m !== 'build'; $('stats').hidden = m !== 'build'; $('build-tools').hidden = m !== 'build';
   $('hud').hidden = m !== 'fly'; $('crash').hidden = true; $('tip').hidden = true;
@@ -3909,6 +3972,7 @@ function startGame(m) {
   document.body.classList.toggle('sandbox-mode', m === 'sandbox');
   updateWallet();
   setMode('build');            // remet la camera d'atelier et reconstruit la palette (deblocages)
+  touchBuildHint();
   updateQuestBox();
   if (m === 'sandbox') { toast(`Sandbox : crédits infinis${fuelInfinite ? ', carburant infini' : ''}. Choisissez votre aérodrome dans « Départ ».`, 'ok'); return; }
   if (m === 'free') { toast('Mode libre : toutes les pièces sont débloquées. Bon vol !', 'ok'); return; }
@@ -3984,12 +4048,14 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (mode === 'build') {
     const n = parseInt(e.key, 10); if (n >= 1 && n <= ORDER.length) selectType(ORDER[n - 1]);
-    if (e.code === 'KeyR') curRY = (curRY + 1) % 4;
-    if (e.code === 'KeyF') curRZ = (curRZ + 1) % 4;
+    if (e.code === 'KeyR') { curRY = (curRY + 1) % 4; refreshBuildBar(); }
+    if (e.code === 'KeyF') { curRZ = (curRZ + 1) % 4; refreshBuildBar(); }
     if (e.code === 'Enter') setMode('fly');
     if (e.code === 'Escape') openMenu();
   } else {
     const ch = (e.key || '').toLowerCase();         // touches lettres : selon la lettre imprimee (AZERTY comme QWERTY)
+    if (replay.on) { replayKey(e); return; }
+    if (st.crashed && !e.repeat && ch === 'y') { startReplay(); return; }
     if (photo.on) {
       if (!e.repeat && ch === 'o') togglePhoto();
       else if (!e.repeat && (ch === 'p' || e.code === 'Enter')) capturePhoto();
@@ -4015,6 +4081,139 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
+/* ============================== REPLAY DU VOL ==============================
+   Pendant le vol, on enregistre 30 fois par seconde la position et l'orientation de chaque piece (90 dernieres
+   secondes, et 7 s apres un crash pour voir l'epave retomber). Apres un crash, « Revoir le crash » rejoue le tout,
+   temps fige, avec une camera libre (suivre, trepied, libre, poursuite, cinema, cockpit) pour composer des plans. */
+const REC_HZ = 30, REC_MAX = 90;
+const recd = { t: 0, acc: 1, frames: [], events: [], crashT: null, parts: [], ck: 0 };
+const _rp = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3();
+function recordReset() {
+  Object.assign(recd, { t: 0, acc: 1, frames: [], events: [], crashT: null });
+  recd.parts = st.parts.map((r) => r.p.obj); recd.ck = Math.max(0, st.parts.findIndex((r) => r.p.type === 'cockpit'));
+}
+function recordFrame(dt) {
+  if (!recd.parts.length || dt <= 0) return;
+  if (recd.crashT !== null && recd.t - recd.crashT > 7) return;
+  recd.t += dt; recd.acc += dt; if (recd.acc < 1 / REC_HZ) return; recd.acc = 0;
+  const n = recd.parts.length, a = new Float32Array(n * 7 + 1);
+  for (let i = 0; i < n; i++) {
+    const o = recd.parts[i]; o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_rp, _rq, _rs);
+    a[i * 7] = _rp.x; a[i * 7 + 1] = _rp.y; a[i * 7 + 2] = _rp.z; a[i * 7 + 3] = _rq.x; a[i * 7 + 4] = _rq.y; a[i * 7 + 5] = _rq.z; a[i * 7 + 6] = _rq.w;
+  }
+  a[n * 7] = st.throttle;
+  recd.frames.push({ t: recd.t, a, v: st.vel.clone() });
+  while (recd.frames.length && recd.frames[0].t < recd.t - REC_MAX) recd.frames.shift();
+}
+function recordCrash(P, water) { recd.crashT = recd.t; recd.events.push({ t: recd.t, P: P.clone(), water }); }
+
+const replay = { on: false, t: 0, t0: 0, t1: 0, playing: true, speed: 1, cam: 'follow', last: new THREE.Vector3(), fired: new Set(), saved: null, seeking: false };
+const RCAMS = ['follow', 'tripod', 'free', 'chase', 'cine', 'cockpit'];
+function startReplay() {
+  if (recd.frames.length < 15) { toast('Pas assez d\'images enregistrées pour un replay.', 'bad'); return; }
+  replay.on = true; replay.t0 = recd.frames[0].t; replay.t1 = recd.frames[recd.frames.length - 1].t;
+  // on demarre ~12 s avant le crash (ou au debut si le vol etait court)
+  replay.t = Math.max(replay.t0, (recd.crashT !== null ? recd.crashT : replay.t1) - 12);
+  replay.playing = true; replay.fired = new Set(recd.events.filter((e) => e.t < replay.t));
+  for (const o of recd.parts) if (o.parent !== scene) scene.attach(o);
+  clearFx(); removeChute(); markers.visible = false;
+  replay.saved = { cam: camMode, maxPolar: orbit.maxPolarAngle, maxD: orbit.maxDistance, minD: orbit.minDistance, pan: orbit.enablePan };
+  orbit.maxPolarAngle = Math.PI * 0.95; orbit.maxDistance = 900; orbit.minDistance = 2; orbit.enablePan = true;
+  document.body.classList.add('replay-mode'); $('replay').hidden = false; $('crash').hidden = true; audio.set(0);
+  applyReplayFrame(0);
+  camera.position.copy(craft.position).add(new THREE.Vector3(-18, 7, 18).applyQuaternion(craft.quaternion));
+  setReplayCam('follow'); setReplaySpeed(1); refreshReplayUI();
+}
+function stopReplay() {
+  if (!replay.on) return;
+  replay.t = replay.t1; applyReplayFrame(0);
+  replay.on = false; document.body.classList.remove('replay-mode'); $('replay').hidden = true;
+  orbit.enabled = false; orbit.maxPolarAngle = replay.saved.maxPolar; orbit.maxDistance = replay.saved.maxD; orbit.minDistance = replay.saved.minD; orbit.enablePan = replay.saved.pan;
+  camMode = replay.saved.cam; camera.fov = 55; camera.updateProjectionMatrix();
+  if (st.crashed) $('crash').hidden = false;
+  clock.getDelta();
+}
+function applyReplayFrame(dtPlay) {
+  const F = recd.frames; let i = 0, j = F.length - 1;
+  while (j - i > 1) { const m = (i + j) >> 1; if (F[m].t <= replay.t) i = m; else j = m; }   // recherche dichotomique
+  const A = F[i], B = F[Math.min(i + 1, F.length - 1)], k = B.t > A.t ? clamp((replay.t - A.t) / (B.t - A.t), 0, 1) : 0;
+  const n = recd.parts.length;
+  for (let p = 0; p < n; p++) {
+    const o = recd.parts[p], b = p * 7;
+    o.position.set(lerp(A.a[b], B.a[b], k), lerp(A.a[b + 1], B.a[b + 1], k), lerp(A.a[b + 2], B.a[b + 2], k));
+    _rq.set(A.a[b + 3], A.a[b + 4], A.a[b + 5], A.a[b + 6]); o.quaternion.copy(_rq).slerp(_t1q.set(B.a[b + 3], B.a[b + 4], B.a[b + 5], B.a[b + 6]), k);
+    const thr = lerp(A.a[n * 7], B.a[n * 7], k);
+    for (const s of o.userData.spinners) s.rotation.z += dtPlay * (6 + thr * 40);
+  }
+  const ck = recd.parts[recd.ck]; craft.position.copy(ck.position); craft.quaternion.copy(ck.quaternion);
+  st.vel.copy(A.v).lerp(B.v, k);
+  // explosion : rejouee quand on passe l'instant du crash (et oubliee si on revient avant)
+  for (const e of recd.events) {
+    if (replay.t >= e.t && !replay.fired.has(e)) { replay.fired.add(e); explode(e.P, e.water); }
+    else if (replay.t < e.t - 0.05 && replay.fired.has(e)) { replay.fired.delete(e); clearFx(); }
+  }
+}
+const _t1q = new THREE.Quaternion();
+function setReplayCam(m) {
+  replay.cam = m; replay.last.copy(craft.position); cine.at = null;
+  orbit.enabled = m === 'follow' || m === 'free';
+  if (orbit.enabled) { if (m === 'follow') orbit.target.copy(craft.position); orbit.update(); }
+  if (m === 'chase') { chase.yaw = 0; chase.pitch = 0.16; chase.pos.copy(camera.position); chase.look.copy(craft.position); }
+  camera.fov = m === 'cockpit' ? 70 : 55; camera.updateProjectionMatrix();
+  document.querySelectorAll('#rp-cams [data-rcam]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rcam === m));
+}
+function cycleReplayCam() { setReplayCam(RCAMS[(RCAMS.indexOf(replay.cam) + 1) % RCAMS.length]); }
+function setReplaySpeed(s) { replay.speed = s; document.querySelectorAll('#rp-speed [data-speed]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.speed === s)); }
+function refreshReplayUI() {
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  if (!replay.seeking) $('rp-seek').value = Math.round((replay.t - replay.t0) / Math.max(0.01, replay.t1 - replay.t0) * 1000);
+  $('rp-time').textContent = `${mmss(replay.t - replay.t0)} / ${mmss(replay.t1 - replay.t0)}`;
+  $('rp-play').textContent = replay.playing ? '❚❚' : '▶';
+}
+function updateReplay(dt) {
+  const play = replay.playing ? dt * replay.speed : 0;
+  if (replay.playing) { replay.t += play; if (replay.t >= replay.t1) { replay.t = replay.t1; replay.playing = false; } }
+  applyReplayFrame(play);
+  updateFx(play);
+  const P = craft.position;
+  if (replay.cam === 'follow') { const d = _t1.copy(P).sub(replay.last); camera.position.add(d); orbit.target.add(d); orbit.update(); }
+  else if (replay.cam === 'free') orbit.update();
+  else if (replay.cam === 'tripod' || replay.cam === 'cine') {
+    if (replay.cam === 'cine' && (!cine.at || cine.at.distanceTo(P) > 500)) {
+      const v = st.vel.lengthSq() > 4 ? _t2.copy(st.vel).setY(0).normalize() : _t2.copy(FWD).applyQuaternion(craft.quaternion).setY(0).normalize();
+      cine.at = P.clone().addScaledVector(v, 200 + Math.random() * 120).add(new THREE.Vector3(-v.z, 0, v.x).multiplyScalar((Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 45)));
+      cine.at.y = Math.max(cine.at.y + (Math.random() - 0.3) * 30, Math.max(terrainH(cine.at.x, cine.at.z), 0) + 4);
+      camera.position.copy(cine.at);
+    }
+    camera.lookAt(P);
+    const fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(14 / camera.position.distanceTo(P))), 5, 60);
+    camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix();
+  } else if (replay.cam === 'chase') updateChase(dt, false);
+  else if (replay.cam === 'cockpit') {
+    const ck = recd.parts[recd.ck]; camera.position.copy(ck.localToWorld(_t2.set(0, 0.8, -0.25)));
+    camera.quaternion.copy(ck.quaternion).multiply(_q1.setFromEuler(new THREE.Euler(-chase.pitch, chase.yaw, 0, 'YXZ')));
+  }
+  replay.last.copy(P);
+  refreshReplayUI();
+}
+$('b-replay').addEventListener('click', () => startReplay());
+$('rp-exit').addEventListener('click', () => stopReplay());
+$('rp-play').addEventListener('click', () => { if (!replay.playing && replay.t >= replay.t1 - 0.05) replay.t = replay.t0; replay.playing = !replay.playing; refreshReplayUI(); });
+$('rp-shot').addEventListener('click', () => capturePhoto());
+$('rp-seek').addEventListener('input', (e) => { replay.seeking = true; replay.t = replay.t0 + (+e.target.value / 1000) * (replay.t1 - replay.t0); });
+$('rp-seek').addEventListener('change', () => { replay.seeking = false; });
+document.querySelectorAll('#rp-speed [data-speed]').forEach((b) => b.addEventListener('click', () => setReplaySpeed(+b.dataset.speed)));
+document.querySelectorAll('#rp-cams [data-rcam]').forEach((b) => b.addEventListener('click', () => setReplayCam(b.dataset.rcam)));
+function replayKey(e) {
+  const ch = (e.key || '').toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); $('rp-play').click(); }
+  else if (e.code === 'ArrowLeft') { e.preventDefault(); replay.t = Math.max(replay.t0, replay.t - 2); }
+  else if (e.code === 'ArrowRight') { e.preventDefault(); replay.t = Math.min(replay.t1, replay.t + 2); }
+  else if (ch === 'c') cycleReplayCam();
+  else if (ch === 'p') capturePhoto();
+  else if (e.code === 'Escape' || ch === 'y') stopReplay();
+}
+
 /* ============================== MOBILE : COMMANDES TACTILES ET PETIT ECRAN ==============================
    Sur un ecran tactile (pointeur « grossier »), en vol : manche virtuel a droite, gaz et palonnier a gauche,
    boutons d'equipement en bas au centre. Sur petit ecran, la navigation et les outils passent dans le menu ☰. */
@@ -4035,9 +4234,9 @@ document.body.classList.toggle('touch', IS_TOUCH);
     touchIn.roll = shape(dx); touchIn.pitch = shape(dy);
     knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
   };
-  pad.addEventListener('pointerdown', (e) => { sid = e.pointerId; capture(pad, sid); setStick(e); e.preventDefault(); });
+  pad.addEventListener('pointerdown', (e) => { sid = e.pointerId; touchIn.stick = true; capture(pad, sid); setStick(e); e.preventDefault(); });
   pad.addEventListener('pointermove', (e) => { if (e.pointerId === sid) setStick(e); });
-  const endStick = (e) => { if (e.pointerId !== sid) return; sid = null; touchIn.pitch = touchIn.roll = 0; knob.style.transform = ''; };
+  const endStick = (e) => { if (e.pointerId !== sid) return; sid = null; touchIn.stick = false; touchIn.pitch = touchIn.roll = 0; knob.style.transform = ''; };
   pad.addEventListener('pointerup', endStick); pad.addEventListener('pointercancel', endStick);
   // gaz : le doigt place directement la manette (en bas = ralenti, en haut = plein gaz)
   const thr = $('tc-thr'); let tid = null;
@@ -4058,9 +4257,21 @@ document.body.classList.toggle('touch', IS_TOUCH);
     smoke: toggleSmoke, light: toggleLight, cam: cycleCamera, photo: togglePhoto, shot: capturePhoto, retry: () => setMode('fly'), build: () => setMode('build'),
   };
   document.querySelectorAll('#touch [data-act]').forEach((b) => b.addEventListener('click', () => { ACT[b.dataset.act](); refreshTouch(); }));
+  // atelier au doigt : memes effets que R, F et Entree
+  document.querySelectorAll('#touch-build [data-bact]').forEach((b) => b.addEventListener('click', () => {
+    const a = b.dataset.bact;
+    if (a === 'rot') curRY = (curRY + 1) % 4; else if (a === 'piv') curRZ = (curRZ + 1) % 4; else { setMode('fly'); return; }
+    clearGhost(); $('tip').hidden = true; tapAt = null; refreshBuildBar();
+  }));
   // carte : toucher pour changer le zoom
   $('minimap').addEventListener('click', () => { if (!IS_TOUCH) return; mapZoom = (mapZoom + 1) % MAP_ZOOMS.length; drawMinimap(); });
 })();
+function refreshBuildBar() { $('tb-rot').textContent = `${curRY * 90}°`; $('tb-piv').textContent = `${curRZ * 90}°`; }
+let buildHintShown = false;
+function touchBuildHint() {
+  if (!IS_TOUCH || buildHintShown) return; buildHintShown = true;
+  setTimeout(() => toast('Atelier : touchez l\'avion pour voir où poser la pièce, retouchez pour l\'acheter. Appui long sur une pièce pour la revendre.', ''), 1200);
+}
 function refreshTouch() {
   if (!IS_TOUCH || mode !== 'fly') return;
   const t = Math.round(st.throttle * 100);
@@ -4076,6 +4287,92 @@ function refreshTouch() {
     if (a === 'flaps') b.textContent = st.flaps ? `Volets ${st.flaps}` : 'Volets';
   });
 }
+/* ---------- inclinaison du telephone (option) : pencher comme un volant pour incliner, vers soi pour cabrer ----------
+   La gravite mesuree par l'accelerometre est ramenee dans le repere de l'ecran (selon son orientation). La position
+   « neutre » du tangage est prise au debut de chaque vol. iOS donne des valeurs de signe oppose a Android. */
+const tilt = { on: false, n: null, roll: 0, pitch: 0 };
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function onMotion(ev) {
+  const g = ev.accelerationIncludingGravity; if (!g || g.x === null) return;
+  const s = IOS ? -1 : 1, gx = g.x * s, gy = g.y * s, gz = g.z * s;
+  const ang = (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (window.orientation || 0)) * Math.PI / 180;
+  const R = gx * Math.cos(ang) - gy * Math.sin(ang);       // composante vers la droite de l'ecran
+  const U = gx * Math.sin(ang) + gy * Math.cos(ang);       // vers le haut de l'ecran
+  const rollA = Math.atan2(-R, Math.hypot(U, gz)), pitchA = Math.atan2(gz, U);
+  if (!tilt.n) tilt.n = { pitch: pitchA };
+  const shape = (v) => Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 0.1) / 0.9);
+  tilt.roll = shape(rollA / 0.42);                         // ~24° pour braquer a fond
+  tilt.pitch = shape((pitchA - tilt.n.pitch) / 0.35);      // ~20° vers soi = cabrer a fond
+}
+async function toggleTilt() {
+  if (tilt.on) { tilt.on = false; window.removeEventListener('devicemotion', onMotion); tilt.roll = tilt.pitch = 0; }
+  else {
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+        const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') { toast('Accès aux capteurs refusé : le manche à l\'écran reste disponible.', 'bad'); return; }
+      }
+      if (typeof DeviceMotionEvent === 'undefined') { toast('Cet appareil ne fournit pas de capteur d\'inclinaison.', 'bad'); return; }
+      tilt.on = true; tilt.n = null; window.addEventListener('devicemotion', onMotion);
+      toast('Inclinaison activée : penchez le téléphone comme un volant ; vers vous pour cabrer. La position neutre est prise au début de chaque vol.', 'ok');
+    } catch (e) { toast('Impossible d\'activer l\'inclinaison ici.', 'bad'); return; }
+  }
+  store('skyforge.tilt', tilt.on); $('b-tilt').setAttribute('aria-pressed', tilt.on); $('b-tilt').textContent = tilt.on ? 'Inclinaison : activée' : 'Inclinaison : désactivée';
+}
+
+/* ---------- manette de jeu (disposition standard) ----------
+   Stick gauche : manche · stick droit (horizontal) : palonnier · gachettes : gaz · A freins · B volets · X train
+   · Y larguer · LB camera · RB aerofreins · croix : fumee, phare, carte, parachute · Start : recommencer/voler · Select : atelier */
+const padIn = { roll: 0, pitch: 0, yaw: 0, up: 0, down: 0, brake: 0, active: false };
+const padPrev = [];
+function pollPad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for (const g of list) if (g && g.connected) { gp = g; break; }
+  if (!gp) { padIn.active = false; return; }
+  const dz = (v) => (Math.abs(v) < 0.12 ? 0 : (v - Math.sign(v) * 0.12) / 0.88);
+  const btn = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+  const val = (i) => (gp.buttons[i] ? gp.buttons[i].value : 0);
+  const hit = (i) => btn(i) && !padPrev[i];
+  padIn.active = true;
+  padIn.roll = dz(gp.axes[0] || 0); padIn.pitch = dz(gp.axes[1] || 0); padIn.yaw = dz(gp.axes[2] || 0);
+  padIn.up = val(7); padIn.down = val(6); padIn.brake = btn(0) ? 1 : 0;
+  if (!menuOpen() && $('dialog').hidden) {
+    if (replay.on) { if (hit(9) || hit(0)) replay.playing = !replay.playing; if (hit(4)) cycleReplayCam(); if (hit(8) || hit(1)) stopReplay(); }
+    else if (mode === 'fly' && !photo.on) {
+      if (hit(1) && !st.crashed) st.flaps = (st.flaps + 1) % 3;
+      if (hit(2)) toggleGear(); if (hit(3)) dropAction(); if (hit(4)) cycleCamera(); if (hit(5)) toggleAirbrake();
+      if (hit(12)) toggleSmoke(); if (hit(13)) toggleLight(); if (hit(14)) { mapZoom = (mapZoom + 1) % MAP_ZOOMS.length; drawMinimap(); } if (hit(15)) deployChute();
+      if (hit(9)) setMode('fly'); if (hit(8)) setMode('build');
+    } else if (mode === 'build' && $('board').hidden && $('journal').hidden) { if (hit(9)) setMode('fly'); }
+  } else if (!$('dialog').hidden && hit(0)) nextDialog();
+  for (let i = 0; i < gp.buttons.length; i++) padPrev[i] = btn(i);
+}
+window.addEventListener('gamepadconnected', (e) => toast(`Manette détectée (${e.gamepad.id.split('(')[0].trim().slice(0, 40)}) : stick gauche = manche, gâchettes = gaz, A = freins, B = volets, Start = voler.`, 'ok'));
+
+/* ---------- qualite graphique : Basse (telephone), Moyenne, Haute (ordinateur) ---------- */
+const TREES = { meshes: [], placed: 0 };
+const QUALITIES = {
+  low:  { name: 'Basse', shadow: 0, trees: 0.3, pr: 1.0, decor: false, far: 16000, fog: 1.35 },
+  med:  { name: 'Moyenne', shadow: 1024, trees: 0.6, pr: 1.25, decor: true, far: 26000, fog: 1.1 },
+  high: { name: 'Haute', shadow: 2048, trees: 1, pr: 1.5, decor: true, far: 40000, fog: 1 },
+};
+let QUALITY = fetchStore('skyforge.quality') || (IS_TOUCH ? 'low' : 'high');
+function applyQuality(q, announce) {
+  QUALITY = QUALITIES[q] ? q : 'high'; const Q = QUALITIES[QUALITY];
+  store('skyforge.quality', QUALITY);
+  // ombres : desactivees en basse, carte plus petite en moyenne
+  sun.castShadow = Q.shadow > 0;
+  if (Q.shadow && sun.shadow.mapSize.x !== Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  for (const im of TREES.meshes) im.count = Math.round(TREES.placed * Q.trees);
+  for (const g of [...balloons.map((b) => b.grp), ...traffic.map((t) => t.g)]) g.visible = Q.decor;
+  if (birds) birds.visible = Q.decor;
+  camera.far = Q.far; camera.updateProjectionMatrix();
+  PR_MAX = Math.min(window.devicePixelRatio || 1, Q.pr); PR_MIN = Math.min(0.6, PR_MAX);
+  perf.pr = Math.min(perf.pr, PR_MAX); renderer.setPixelRatio(perf.pr); renderer.setSize(window.innerWidth, window.innerHeight);
+  if ($('quality')) $('quality').value = QUALITY;
+  shadowDirty = true; updateLighting();
+  if (announce) toast(`Qualité graphique : ${Q.name}`, '');
+}
+
 /* petit ecran : navigation et outils ranges dans le menu ☰ */
 const COMPACT = matchMedia('(max-width: 820px), (max-height: 500px)');
 function setMoreOpen(open) {
@@ -4100,27 +4397,31 @@ $('b-full').addEventListener('click', async () => {
   try { await el.requestFullscreen({ navigationUI: 'hide' }); if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }
   catch (e) { toast('Le navigateur a refusé le plein écran.', 'bad'); }
 });
+$('b-tilt').addEventListener('click', () => { setMoreOpen(false); toggleTilt(); });
 document.addEventListener('fullscreenchange', () => { $('b-full').textContent = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'; });
 
 function readControls(dt) {
   const k = (c) => keys.has(c);
   const axis = (neg, pos) => (pos ? 1 : 0) - (neg ? 1 : 0);
   // clavier + commandes tactiles (manche analogique, palonnier, freins)
-  const tp = clamp(axis(k('KeyW') || k('ArrowUp'), k('KeyS') || k('ArrowDown')) + touchIn.pitch, -1, 1);
-  const tr = clamp(axis(k('KeyA') || k('ArrowLeft'), k('KeyD') || k('ArrowRight')) + touchIn.roll, -1, 1);
-  const ty = clamp(axis(k('KeyQ'), k('KeyE')) + touchIn.yaw, -1, 1);
+  // ... + inclinaison du telephone (si activee et manche a l'ecran lache) + manette
+  const useTilt = tilt.on && !touchIn.stick;
+  const tp = clamp(axis(k('KeyW') || k('ArrowUp'), k('KeyS') || k('ArrowDown')) + touchIn.pitch + (useTilt ? tilt.pitch : 0) + padIn.pitch, -1, 1);
+  const tr = clamp(axis(k('KeyA') || k('ArrowLeft'), k('KeyD') || k('ArrowRight')) + touchIn.roll + (useTilt ? tilt.roll : 0) + padIn.roll, -1, 1);
+  const ty = clamp(axis(k('KeyQ'), k('KeyE')) + touchIn.yaw + padIn.yaw, -1, 1);
+  if (padIn.up > 0.05 || padIn.down > 0.05) st.throttle = clamp(st.throttle + (padIn.up - padIn.down) * dt * 0.7, 0, 1);
   const rate = 1 - Math.exp(-dt * 7);
   st.pitch = lerp(st.pitch, tp, rate); st.roll = lerp(st.roll, tr, rate); st.yaw = lerp(st.yaw, ty, rate);
   if (k('ShiftLeft') || k('ShiftRight') || k('PageUp')) st.throttle = clamp(st.throttle + dt * 0.55, 0, 1);
   if (k('ControlLeft') || k('ControlRight') || k('PageDown')) st.throttle = clamp(st.throttle - dt * 0.55, 0, 1);
-  st.brake = lerp(st.brake, k('Space') || k('KeyB') || touchIn.brake ? 1 : 0, rate);
+  st.brake = lerp(st.brake, k('Space') || k('KeyB') || touchIn.brake || padIn.brake ? 1 : 0, rate);
 }
 
 /* ============================== BOUCLE ============================== */
 const clock = new THREE.Clock();
 const sunTarget = new THREE.Vector3(), lastSunTarget = new THREE.Vector3(Infinity, 0, 0);
 // Resolution adaptative : si l'image tombe sous ~45 i/s, on baisse la definition de rendu ; on la remonte quand il y a de la marge.
-const PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5), PR_MIN = Math.min(0.6, PR_MAX);
+let PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5), PR_MIN = Math.min(0.6, PR_MAX);   // PR_MAX suit le reglage de qualite
 const perf = { pr: PR_MAX, acc: 0, n: 0, good: 0, warm: 2 };
 function adaptResolution(rawDt) {
   if (document.hidden || rawDt > 0.25) return;            // onglet cache ou pause : mesure non representative
@@ -4139,12 +4440,17 @@ function frame() {
   adaptResolution(rawDt);
   const dt = Math.min(rawDt, 0.05);
   worldUpdate(photo.on ? 0 : dt);
-  if (mode === 'fly' && photo.on) {
+  pollPad();
+  if (replay.on) {
+    updateReplay(dt);                      // replay : temps rejoue, camera libre
+    sunTarget.copy(craft.position);
+  } else if (mode === 'fly' && photo.on) {
     orbit.update();                        // mode photo : le temps est fige, camera libre
     sunTarget.copy(craft.position);
   } else if (mode === 'fly') {
     if (!st.crashed) readControls(dt);
     physicsFrame(dt);
+    recordFrame(dt);
     flightExtras(dt);
     if (!st.crashed) { animateParts(dt); audio.set(st.throttle); trackFreeAero(dt); }
     else updateDebris(dt);
@@ -4218,7 +4524,7 @@ async function boot() {
     $('loading').hidden = true;
     updateQuestBox();
     openMenu();
-    if (location.hash.includes('debug')) window.__sf = { ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
+    if (location.hash.includes('debug')) window.__sf = { recordFrame, startReplay, stopReplay, updateReplay, replay, recd, applyQuality, sellAt, ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
       clearTo: () => { design = [{ type: 'cockpit', ry: 0, rz: 0, mirror: false, pos: new THREE.Vector3() }]; }, mirrorOf, push: (c) => design.push(c), rapier: () => !!(RAPIER && world), body: () => planeBody, debris: () => debrisBodies, renderer, scene, world: () => world, eq: () => eventQueue };
     requestAnimationFrame(frame);
   } catch (err) {
@@ -4227,4 +4533,8 @@ async function boot() {
   }
 }
 boot();
+// installable / hors ligne : seulement servi en http(s) depuis son propre site (pas dans un cadre d'aperçu)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && window.top === window && !location.hash.includes('nosw')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* pas de cache hors ligne ici, le jeu marche quand meme */ });
+}
 </script>

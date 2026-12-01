@@ -372,3 +372,31 @@ body.touch #achv { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 11
 #rotate b::before { content: "⟳"; display: block; font-size: 3rem; margin-bottom: 8px; }
 #rotate p { color: var(--muted); }
 @media (orientation: portrait) and (hover: none) and (pointer: coarse) { #rotate { display: grid; } }
+
+/* atelier au doigt */
+#touch-build { display: none; position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 128px); gap: 6px; flex-direction: column; align-items: stretch; }
+body.touch:not(.flying) #touch-build { display: flex; }
+body.touch:not(.flying).compact.stats-open #touch-build, body.touch.more-open #touch-build { display: none; }
+#touch-build .tc-btn { height: 44px; min-width: 112px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#touch-build small { color: var(--accent); font-size: 0.75rem; }
+#touch-build .go { justify-content: center; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+body.touch #tip { max-width: 260px; white-space: normal; }
+
+/* options reservees aux ecrans tactiles */
+.touch-only { display: none; }
+body.touch .touch-only { display: inline-block; }
+
+/* ======================= REPLAY ======================= */
+#replay { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 6; width: min(820px, calc(100% - 24px)); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--panel-solid); }
+.rp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rp-group { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+#rp-seek { flex: 1; min-width: 140px; accent-color: var(--accent); height: 28px; }
+#rp-time { font-variant-numeric: tabular-nums; min-width: 86px; text-align: right; color: var(--text); }
+#rp-play { min-width: 46px; font-size: 1rem; }
+#rp-hint { font-size: 0.78rem; }
+body.replay-mode #topbar, body.replay-mode #hud, body.replay-mode #touch, body.replay-mode #touch-build, body.replay-mode #help, body.replay-mode #crash, body.replay-mode #more { display: none !important; }
+body.replay-mode .toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 14px); }
+#crash .row-btns { flex-wrap: wrap; }
+body.touch #rp-hint { display: none; }
+body.compact #replay { padding: 7px 10px; gap: 5px; }
+body.compact #replay .chip { padding: 5px 8px; font-size: 0.8rem; }

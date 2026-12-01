@@ -1,0 +1,15 @@
+{
+  "name": "SkyForge — atelier & vol de montagne",
+  "short_name": "SkyForge",
+  "description": "Construisez votre avion pièce par pièce, puis faites-le voler au-dessus de la vallée.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1116",
+  "theme_color": "#0b1116",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
