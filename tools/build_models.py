@@ -401,6 +401,96 @@ bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=
 handle = make_obj("ChuteHandle", bm, M["accent"]); handle.rotation_euler = (0, math.radians(90), 0); handle.location = (0, 0.22, 0.19)
 root("part_chute", [box, lid, handle])
 
+# ================= PIECES DU CHAPITRE 5 ET EQUIPEMENTS =================
+M["white"] = mat("SockWhite5", (0.95, 0.95, 0.93), 0.0, 0.6)
+
+def pbox(name, sx, sy, sz, loc, material):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    o = make_obj(name, bm, material, smooth=False); o.scale = (sx, sy, sz); o.location = loc
+    return o
+
+M["yellow"] = mat("Yellow", (0.95, 0.75, 0.05), 0.1, 0.45)
+M["elec"] = mat("ElecBlue", (0.05, 0.45, 0.95), 0.3, 0.35)
+M["lamp"] = mat("Lamp", (0.95, 0.95, 0.9), 0.0, 0.2, emit=(1.0, 0.97, 0.85), emit_str=1.0)
+M["water"] = mat("WaterRed", (0.75, 0.08, 0.06), 0.25, 0.4)
+
+def cyl(name, r1, r2, depth, loc, material, rot=(0, 0, 0), seg=16):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=depth)
+    o = make_obj(name, bm, material); o.location = loc; o.rotation_euler = rot
+    return o
+
+# ---------- SKIS (avant = +Y, spatule relevee) ----------
+ski_r = []
+for (y, z) in [(-0.9, 0.0), (-0.5, 0.0), (0.0, 0.0), (0.5, 0.0), (0.72, 0.03), (0.86, 0.1), (0.95, 0.2)]:
+    ski_r.append([(-0.13, y, z - 0.25), (0.13, y, z - 0.25), (0.13, y, z - 0.21), (-0.13, y, z - 0.21)])
+ski = loft_rings("SkiBoard", ski_r, M["paint"], subsurf=0, smooth=False)
+skist = body("SkiStripe", [(-0.6, 0.272, 0.05, -0.23), (0.4, 0.272, 0.05, -0.23)], M["accent"], p=4.0, subsurf=0)
+skp = cyl("SkiStrut", 0.045, 0.04, 0.5, (0, 0.05, 0.03), M["metal"])
+skf = pbox("SkiPivot", 0.12, 0.2, 0.08, (0, 0.05, -0.18), M["dark"])
+skm = pbox("SkiMount", 0.3, 0.36, 0.06, (0, 0.05, 0.3), M["paint"])
+root("part_ski", [ski, skist, skp, skf, skm])
+
+# ---------- TRAIN RENTRANT (roue + trappe, jambe jaune) ----------
+rt_hub = bpy.data.objects.new("Tire", None); scn.collection.objects.link(rt_hub); rt_hub.location = (0, 0, -0.25)
+rtire = torus("RetractTire", 0.2, 0.095, M["rubber"]); rtire.parent = rt_hub
+rrim = cyl("RetractRim", 0.17, 0.17, 0.15, (0, 0, 0), M["metal"], rot=(0, math.radians(90), 0), seg=32); rrim.parent = rt_hub
+rst = cyl("RetractStrut", 0.055, 0.045, 0.62, (0.0, 0.0, 0.17), M["metal"])
+rband = cyl("RetractBand", 0.065, 0.065, 0.12, (0.0, 0.0, 0.3), M["yellow"])
+rdoor = pbox("RetractDoor", 0.04, 0.5, 0.55, (0.16, 0.0, 0.18), M["paint"])
+rbrace = cyl("RetractBrace", 0.025, 0.025, 0.6, (0, -0.16, 0.2), M["dark"], rot=(math.radians(-25), 0, 0))
+ryoke = pbox("RetractYoke", 0.26, 0.09, 0.05, (0, 0, 0.04), M["dark"])
+rforks = [pbox("RetractFork", 0.03, 0.08, 0.3, (s * 0.11, 0, -0.12), M["dark"]) for s in (-1, 1)]
+rmount = pbox("RetractMount", 0.3, 0.36, 0.06, (0, 0, 0.5), M["paint"])
+root("part_gear", [rt_hub, rst, rband, rdoor, rbrace, ryoke, rmount] + rforks)
+
+# ---------- AEROFREINS (carenage + deux volets) ----------
+abf = body("AirbrakeFairing", [(-0.6, 0.0, 0.0, 0), (-0.5, 0.3, 0.14, 0), (0.4, 0.34, 0.16, 0), (0.6, 0.0, 0.0, 0)], M["paint"], p=2.4)
+abp = []
+for side in (1, -1):
+    pnl = pbox("AirbrakePanel", 0.5, 0.55, 0.025, (0, 0, 0), M["accent"])
+    pnl.data.transform(Matrix.Translation(Vector((0, -0.275, 0))))   # charniere au bord avant du volet
+    pnl.location = (0, 0.3, side * 0.085)
+    pnl["flap"] = side
+    abp.append(pnl)
+root("part_airbrake", [abf] + abp)
+
+# ---------- MOTEUR ELECTRIQUE (fuseau fin, helice bipale) ----------
+en = body("ElecNacelle", [(-0.55, 0.0, 0.0, 0), (-0.5, 0.22, 0.22, 0), (-0.3, 0.42, 0.42, 0), (0.25, 0.46, 0.46, 0), (0.45, 0.4, 0.4, 0), (0.52, 0.32, 0.32, 0)], M["paint"], p=2.0)
+eband = body("ElecBand", [(-0.05, 0.47, 0.47, 0), (0.08, 0.47, 0.47, 0)], M["elec"], p=2.0, subsurf=1)
+eh = bpy.data.objects.new("Prop", None); scn.collection.objects.link(eh); eh.location = (0, 0.56, 0)
+esp = body("ElecSpinner", [(0.0, 0.2, 0.2, 0), (0.1, 0.17, 0.17, 0), (0.2, 0.08, 0.08, 0), (0.24, 0.0, 0.0, 0)], M["elec"], p=2.0); esp.parent = eh
+for k in range(2):
+    b = blade_loft("ElecBlade", M["prop"], 0.08, 0.8, 0.15, 0.06, 36, 12, axis_rot=k * math.pi); b.parent = eh; b.location = (0, 0.05, 0)
+root("part_electric", [en, eband, eh])
+
+# ---------- SOUTE A EAU + ECOPE (bombardier d'eau) ----------
+wt = body("WaterTank", [(-1.25, 0.0, 0.0, 0), (-1.2, 0.3, 0.26, 0), (-0.9, 0.7, 0.55, 0), (0.6, 0.72, 0.56, 0), (1.0, 0.56, 0.44, 0), (1.22, 0.24, 0.2, 0), (1.26, 0.0, 0.0, 0)], M["water"], p=2.2)
+wst = body("WaterStripe", [(-0.2, 0.735, 0.575, 0), (0.0, 0.735, 0.575, 0)], M["white"], p=2.2, subsurf=1)
+wsc = pbox("Scoop", 0.18, 0.4, 0.06, (0, -0.2, -0.36), M["dark"])
+wsp = pbox("ScoopArm", 0.06, 0.08, 0.14, (0, -0.02, -0.3), M["dark"])
+wdoor = pbox("DropDoor", 0.42, 0.9, 0.02, (0, 0.35, -0.285), M["dark"])
+wpy = pbox("WaterPylon", 0.08, 1.0, 0.16, (0, 0, 0.33), M["dark"])
+root("part_scoop", [wt, wst, wsc, wsp, wdoor, wpy])
+
+# ---------- FUMIGENE ----------
+sm_ = body("SmokeCan", [(-0.35, 0.0, 0.0, 0), (-0.32, 0.16, 0.16, 0), (0.3, 0.18, 0.18, 0), (0.36, 0.1, 0.1, 0), (0.4, 0.0, 0.0, 0)], M["orange"], p=2.0)
+smn = cyl("SmokeNozzle", 0.05, 0.035, 0.16, (0, -0.42, 0), M["dark"], rot=(math.radians(90), 0, 0))
+smb = pbox("SmokeMount", 0.06, 0.4, 0.1, (0, 0, 0.13), M["dark"])
+root("part_smoke", [sm_, smn, smb])
+
+# ---------- SAUMON D'AILE (winglet) ----------
+wlst = [(0.0, 0.42, 0.85, 1.0), (0.2, 0.36, 0.7, 1.0), (0.45, 0.22, 0.5, 1.0), (0.7, 0.05, 0.3, 1.0), (0.72, 0.03, 0.26, 0.5)]
+wlm = surface("WingletMain", wlst, 0.0, 1.0, 0, 0, 0.09, M["paint"], axis='Z')
+wltip = surface("WingletTip", [(0.62, 0.11, 0.36, 1.0), (0.7, 0.05, 0.3, 1.0), (0.72, 0.03, 0.26, 0.5)], 0.0, 1.0, 0, 0, 0.1, M["accent"], axis='Z')
+root("part_winglet", [wlm, wltip])
+
+# ---------- PHARE D'ATTERRISSAGE ----------
+lp = body("LightPod", [(-0.3, 0.0, 0.0, 0), (-0.26, 0.12, 0.12, 0), (0.15, 0.2, 0.2, 0), (0.28, 0.2, 0.2, 0), (0.3, 0.19, 0.19, 0)], M["paint"], p=2.0)
+ll = body("LightLens", [(0.29, 0.17, 0.17, 0), (0.33, 0.12, 0.12, 0), (0.34, 0.0, 0.0, 0)], M["lamp"], p=2.0, subsurf=1)
+lrim = body("LightRim", [(0.28, 0.21, 0.21, 0), (0.31, 0.21, 0.21, 0)], M["metal"], p=2.0, subsurf=1)
+lmt = pbox("LightMount", 0.06, 0.3, 0.1, (0, 0, 0.14), M["dark"])
+root("part_light", [lp, ll, lrim, lmt])
+
 # ================= VILLAGES (decor, origine au sol, avant = +Y) =================
 M["plaster"] = mat("Plaster", (0.86, 0.83, 0.76), 0.0, 0.85)
 M["stone"] = mat("Stone", (0.48, 0.45, 0.41), 0.0, 0.9)

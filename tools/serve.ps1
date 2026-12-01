@@ -1,7 +1,7 @@
 # Petit serveur local pour tester SkyForge (http://localhost:8765/)
 param([string]$Root = (Join-Path $PSScriptRoot '..'), [int]$Port = 8765)
 $Root = (Resolve-Path $Root).Path
-$types = @{ '.html' = 'text/html; charset=utf-8'; '.glb' = 'model/gltf-binary'; '.js' = 'text/javascript'; '.css' = 'text/css'; '.png' = 'image/png'; '.json' = 'application/json' }
+$types = @{ '.html' = 'text/html; charset=utf-8'; '.glb' = 'model/gltf-binary'; '.js' = 'text/javascript'; '.css' = 'text/css'; '.png' = 'image/png'; '.svg' = 'image/svg+xml'; '.json' = 'application/json' }
 $l = New-Object System.Net.HttpListener
 $l.Prefixes.Add("http://localhost:$Port/")
 $l.Start()

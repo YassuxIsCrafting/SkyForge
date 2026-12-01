@@ -1,4 +1,5 @@
 <title>SkyForge</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -15,13 +16,19 @@
     </div>
     <button class="panel journal-btn" id="b-menu" title="Menu principal (Échap dans l'atelier)">Menu</button>
     <button class="panel journal-btn" id="b-journal">Carnet de vol</button>
+    <button class="panel journal-btn" id="b-challenges">Défis</button>
+    <button class="panel journal-btn" id="b-contracts">Contrats</button>
+    <button class="panel journal-btn" id="b-plans">Plans</button>
     <div class="wallet panel" id="wallet" title="Vos fonds"><span class="label">Fonds</span><b id="wallet-v">0 cr</b></div>
     <div class="tools panel" id="build-tools">
       <button class="chip" id="t-sym" aria-pressed="true">Symétrie</button>
       <button class="chip sandbox-only" id="t-fuel" aria-pressed="false" title="Mode sandbox : le carburant ne baisse jamais">Carburant infini</button>
       <label for="c-paint">Peinture <input type="color" id="c-paint" value="#eef0f3"></label>
       <label for="c-accent">Gouvernes <input type="color" id="c-accent" value="#d9381e"></label>
+      <label for="livery">Livrée <select id="livery"></select></label>
       <label for="spawn">Départ <select id="spawn"></select></label>
+      <label for="tod">Heure <select id="tod"><option value="cycle">Cycle jour/nuit</option><option value="7">Aube (7 h)</option><option value="13">Midi</option><option value="19.3">Soir (19 h)</option><option value="23">Nuit</option></select></label>
+      <label for="weather">Météo <select id="weather"><option value="calm">Calme</option><option value="fair">Beau temps (thermiques)</option><option value="windy">Venteux (rafales)</option><option value="fog">Brouillard</option><option value="rain">Pluie</option></select></label>
     </div>
     <div class="spacer"></div>
   </div>
@@ -52,10 +59,14 @@
     <div id="objective" class="panel" hidden></div>
     <div id="minimap" class="panel"><canvas id="minimap-c" aria-label="Carte"></canvas><span class="label" id="minimap-scale"></span></div>
     <div id="phys-tag" class="label"></div>
-    <div class="gauge panel" id="g-speed"><div class="label">Vitesse</div><div class="big" id="h-speed">0</div><div class="sub">km/h · <span id="h-aoa">0</span>° incidence</div></div>
+    <div class="gauge panel" id="g-speed"><div class="label">Vitesse air</div><div class="big" id="h-speed">0</div><div class="sub">km/h · <span id="h-aoa">0</span>° incidence</div><div class="sub wind" id="h-wind"></div></div>
     <div class="gauge panel" id="g-alt"><div class="label">Altitude</div><div class="big" id="h-alt">0</div><div class="sub">m · sol <span id="h-agl">0</span> · <span id="h-vs">0</span> m/s</div></div>
     <div id="throttle" class="panel"><span class="label">Gaz</span><div class="bar"><i id="h-thr"></i></div><span id="h-thr-t">0 %</span>
-      <span class="label">Carb.</span><div class="bar fuel"><i id="h-fuel"></i></div><span id="h-fuel-t">0 kg</span></div>
+      <span class="label">Carb.</span><div class="bar fuel"><i id="h-fuel"></i></div><span id="h-fuel-t">0 kg</span>
+      <span class="label" id="row-batt">Batt.</span><div class="bar batt" id="row-batt-b"><i id="h-batt"></i></div><span id="h-batt-t"></span>
+      <span class="label" id="row-water">Eau</span><div class="bar water" id="row-water-b"><i id="h-water"></i></div><span id="h-water-t"></span></div>
+    <div id="radio" class="panel" hidden><span class="label" id="radio-from">Radio</span><p id="radio-text"></p></div>
+    <div id="photo-hint" class="panel" hidden><b>Mode photo</b><span><kbd>Glisser</kbd> tourner · <kbd>Molette</kbd> zoom · <kbd>P</kbd> enregistrer l'image · <kbd>O</kbd> quitter</span></div>
   </div>
 
   <div id="help" class="panel"></div>
@@ -84,7 +95,7 @@
       <button class="mode-card story" id="mm-story">
         <span class="label">Mode histoire</span>
         <b>Les Ailes de la Brèche</b>
-        <p>Héritez du hangar d'Odile et reliez les cinq villages coupés du monde. 12 quêtes, 4 chapitres, des pièces à débloquer.</p>
+        <p>Héritez du hangar d'Odile et reliez les cinq villages coupés du monde. 18 quêtes, 5 chapitres, des pièces à débloquer.</p>
         <span class="mode-progress"><i id="mm-story-bar"></i></span>
         <small id="mm-story-meta"></small>
         <span class="mode-go" id="mm-story-go">Commencer</span>
@@ -113,10 +124,21 @@
 
 <div class="overlay" id="journal" hidden>
   <div class="card panel journal-card" role="dialog" aria-labelledby="journal-title">
-    <div class="journal-head"><h2 id="journal-title">Carnet de vol · Les Ailes de la Brèche</h2><button class="chip" id="journal-close">Fermer</button></div>
+    <div class="journal-head"><h2 id="journal-title">Carnet de vol</h2><button class="chip" id="journal-close">Fermer</button></div>
+    <div class="tabs" id="journal-tabs" role="tablist"></div>
     <div id="journal-list"></div>
   </div>
 </div>
+
+<div class="overlay" id="board" hidden>
+  <div class="card panel journal-card" role="dialog" aria-labelledby="board-title">
+    <div class="journal-head"><h2 id="board-title"></h2><button class="chip" id="board-close">Fermer</button></div>
+    <div class="tabs" id="board-tabs" role="tablist"></div>
+    <div id="board-list"></div>
+  </div>
+</div>
+
+<div id="achv" class="panel" hidden><span class="label">Succès débloqué</span><b id="achv-name"></b><small id="achv-desc"></small></div>
 
 <div class="dialog" id="dialog" hidden>
   <div class="panel dialog-card" role="dialog" aria-live="polite">
@@ -192,6 +214,10 @@ const AIRFIELDS = [
   { id: 'combe', name: 'Combe-Noire', x: -3700, z: -3850, hd: 45, len: 720, wid: 24, H: 337, surface: 'grass', village: 12, seed: 37 },
   { id: 'arnaud', name: 'Saint-Arnaud', x: -2050, z: -250, hd: 0, len: 820, wid: 26, H: 362, surface: 'asphalt', village: 18, seed: 41 },
   { id: 'belvedere', name: 'Le Belvédère', x: 2600, z: -850, hd: 135, len: 700, wid: 24, H: 416, surface: 'grass', village: 9, seed: 53 },
+  // altiport en pente (8 %) : on se pose en montee, on decolle en descente
+  { id: 'seracs', name: 'Altiport des Séracs', x: -3600, z: 0, hd: 30, len: 540, wid: 22, H: 1130, slope: -0.08, surface: 'snow', village: 3, seed: 61, chap: 5 },
+  // piste en herbe cachee dans un vallon du nord-est : a decouvrir
+  { id: 'secret', name: 'Piste du Vallon perdu', x: 2900, z: 3100, hd: 45, len: 520, wid: 18, H: 521, surface: 'grass', secret: true },
 ];
 for (const f of AIRFIELDS) {
   const a = f.hd * Math.PI / 180;
@@ -225,7 +251,7 @@ function heightRaw(x, z) {
     const { u, v } = fieldLocal(f, x, z);
     const fu = Math.max(0, Math.abs(u) - f.uHalf), fv = Math.max(0, v - f.vMax, f.vMin - v);
     const flat = 1 - smooth(0, f.blend, Math.hypot(fu, fv));
-    if (flat > 0) h = lerp(h, f.H, flat);
+    if (flat > 0) h = lerp(h, f.H + (f.slope || 0) * clamp(u, -f.uHalf, f.uHalf), flat);
   }
   return h;
 }
@@ -392,13 +418,14 @@ function runwayTexture(f) {
   const H = Math.min(4096, Math.round(f.len / f.wid * 256 / 64) * 64);
   const c = document.createElement('canvas'); c.width = 256; c.height = H;
   const g = c.getContext('2d');
-  const grass = f.surface === 'grass';
-  g.fillStyle = grass ? '#4f6b2c' : '#3b3d40'; g.fillRect(0, 0, 256, H);
-  if (grass) for (let y = 0; y < H; y += 48) { g.fillStyle = (y / 48) % 2 ? '#56743a' : '#486427'; g.fillRect(14, y, 228, 48); }   // bandes de tonte
+  const snow = f.surface === 'snow', grass = f.surface === 'grass' || snow;
+  g.fillStyle = snow ? '#e9eef3' : grass ? '#4f6b2c' : '#3b3d40'; g.fillRect(0, 0, 256, H);
+  if (grass && !snow) for (let y = 0; y < H; y += 48) { g.fillStyle = (y / 48) % 2 ? '#56743a' : '#486427'; g.fillRect(14, y, 228, 48); }   // bandes de tonte
+  if (snow) for (let y = 0; y < H; y += 6) { g.fillStyle = 'rgba(160,175,190,0.25)'; g.fillRect(30 + (y * 7) % 40, y, 196 - (y * 3) % 30, 2); }   // traces de damage
   const img = g.getImageData(0, 0, 256, H);
-  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * (grass ? 34 : 26); img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
+  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * (snow ? 14 : grass ? 34 : 26); img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
   g.putImageData(img, 0, 0);
-  g.fillStyle = '#e8e8e2';
+  g.fillStyle = snow ? '#e8571c' : '#e8e8e2';
   if (grass) {
     for (let y = 40; y < H - 40; y += 90) { g.fillRect(4, y, 14, 14); g.fillRect(238, y, 14, 14); }   // balises de bord
   } else {
@@ -419,9 +446,11 @@ function runwayTexture(f) {
 }
 function buildRunway() {
   for (const f of AIRFIELDS) {
-    const rw = new THREE.Mesh(new THREE.PlaneGeometry(f.wid, f.len).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ map: runwayTexture(f), roughness: f.surface === 'grass' ? 0.95 : 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    rw.position.set(f.x, f.H + 0.03, f.z); rw.rotation.y = -f.hd * Math.PI / 180; rw.receiveShadow = true; scene.add(rw);
+    const geo = new THREE.PlaneGeometry(f.wid, f.len, 1, Math.ceil(f.len / 20)).rotateX(-Math.PI / 2);
+    if (f.slope) geo.rotateX(Math.atan(f.slope));                 // piste inclinee : le haut est vers +u (-Z local)
+    const rw = new THREE.Mesh(geo,
+      new THREE.MeshStandardMaterial({ map: runwayTexture(f), roughness: f.surface === 'asphalt' ? 0.85 : 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    rw.position.set(f.x, f.H + 0.06, f.z); rw.rotation.y = -f.hd * Math.PI / 180; rw.receiveShadow = true; scene.add(rw);
   }
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(90, 160).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
@@ -448,8 +477,17 @@ const PARTS = {
   float:     { cat: 'Train', chap: 2, price: 2200,     file: 'float',    name: "Flotteur d'hydravion", mass: 45, kind: 'float', volume: 1.2, cda: 0.14, info: 'Flotteur de 4,5 m (1,2 m³) : décollez et amerrissez sur le lac.' },
   tank:      { cat: 'Équipement', price: 900, file: 'tank',    name: 'Réservoir',          mass: 30,  fuel: 180, kind: 'tank', cda: 0.06, info: '180 kg de carburant supplémentaire.' },
   chute:     { cat: 'Équipement', chap: 2, price: 2500, file: 'chute',   name: 'Parachute de cellule', mass: 25, kind: 'chute', chuteArea: 200, cda: 0.02, info: 'Touche P : descend tout l\'avion sous voile.' },
+  // ---- nouvelles pieces ----
+  winglet:   { cat: 'Surfaces', chap: 2, price: 700, file: 'winglet', name: "Saumon d'aile",      mass: 8,   kind: 'winglet', mirror: true, cda: 0.008, info: 'Au bout des ailes : -18 % de traînée induite (la paire).' },
+  airbrake:  { cat: 'Surfaces', chap: 3, price: 1200, file: 'airbrake', name: 'Aérofreins',        mass: 22,  kind: 'airbrake', cda: 0.02, cdaOpen: 0.9, info: 'Touche F : descendre fort sans prendre de vitesse.' },
+  electric:  { cat: 'Propulsion', chap: 2, price: 5200, file: 'electric', name: 'Moteur électrique', mass: 95, kind: 'engine', power: 75000, diam: 1.6, engine: 'prop', elec: true, batt: 16, cda: 0.07, info: '75 kW, batterie de 16 kWh : léger et silencieux, mais autonomie courte.' },
+  gear:      { cat: 'Train', chap: 3, price: 1400, file: 'gear', name: 'Train rentrant',            mass: 34,  kind: 'wheel', retract: true, top: 0.35, wheelR: 0.29, cda: 0.05, info: 'Touche G : rentre la roue (moins de traînée). Ne pas oublier de la sortir !' },
+  ski:       { cat: 'Train', chap: 5, price: 1100, file: 'ski', name: 'Ski',                       mass: 18,  kind: 'wheel', ski: true, top: 0.25, wheelR: 0.06, cda: 0.04, info: 'Glisse sur la neige (altiport, glaciers). Freine peu sur l\'asphalte.' },
+  scoop:     { cat: 'Équipement', chap: 5, price: 4800, file: 'scoop', name: 'Soute à eau + écope', mass: 60, kind: 'scoop', waterCap: 500, cda: 0.12, info: 'Rasez le lac pour écoper 500 kg d\'eau, touche X pour larguer.' },
+  smoke:     { cat: 'Équipement', price: 350, file: 'smoke', name: 'Fumigène',                    mass: 9,   kind: 'smoke', cda: 0.01, info: 'Touche T : traînée de fumée de la couleur des gouvernes.' },
+  light:     { cat: 'Équipement', price: 450, file: 'light', name: "Phare d'atterrissage",         mass: 5,   kind: 'light', cda: 0.01, info: 'Touche L : éclaire la piste la nuit (s\'allume tout seul au crépuscule).' },
 };
-const ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'wing', 'wingLong', 'canard', 'stab', 'fin', 'prop', 'turboprop', 'jet', 'wheel', 'tailwheel', 'float', 'tank', 'chute'];
+const ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'wing', 'wingLong', 'canard', 'stab', 'fin', 'winglet', 'airbrake', 'prop', 'turboprop', 'jet', 'electric', 'wheel', 'tailwheel', 'gear', 'ski', 'float', 'tank', 'chute', 'scoop', 'smoke', 'light'];
 const partMass = (d) => d.mass + (d.fuel || 0);
 
 /* ============================== ARGENT ==============================
@@ -572,8 +610,10 @@ function partQuat(p) {
 }
 function makePartObject(p) {
   const o = TPL[p.type].obj.clone(true);
-  o.userData.ctrls = []; o.userData.spinners = []; o.userData.tires = []; o.userData.glow = [];
+  o.userData.ctrls = []; o.userData.spinners = []; o.userData.tires = []; o.userData.glow = []; o.userData.lamps = []; o.userData.flaps = [];
   o.traverse((n) => {
+    if (n.userData && n.userData.flap) o.userData.flaps.push(n);
+    if (n.isMesh && n.material && n.material.name === 'Lamp') { n.material = n.material.clone(); o.userData.lamps.push(n.material); }
     if (n.userData && n.userData.hinge) {
       const h = n.userData.hinge; n.userData.axis = new THREE.Vector3(h[0], h[2], -h[1]).normalize(); n.userData.q0 = n.quaternion.clone();
       o.userData.ctrls.push(n);
@@ -602,6 +642,13 @@ const BUILD_AT = new THREE.Vector3(), BUILD_Q = new THREE.Quaternion();
 let spawn = AIRFIELDS[0];
 function setSpawn(f) {
   spawn = f;
+  if (f.slope) {
+    // altiport : depart en haut de la pente, nez vers le bas (on decolle en descente)
+    const up = Math.sign(f.slope), u = up * (f.len / 2 - f.start), p = fieldWorld(f, u, 0);
+    BUILD_AT.set(p.x, f.H + f.slope * u + 0.15, p.z);
+    BUILD_Q.setFromEuler(new THREE.Euler(-Math.atan(Math.abs(f.slope)), -(f.hd + (up > 0 ? 180 : 0)) * Math.PI / 180, 0, 'YXZ'));
+    return;
+  }
   const p = fieldWorld(f, -(f.len / 2 - f.start), 0);
   BUILD_AT.set(p.x, f.H, p.z);
   BUILD_Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -f.hd * Math.PI / 180);
@@ -679,15 +726,17 @@ function layoutBuild() {
 /* ---------- caracteristiques ---------- */
 function analyse() {
   let M = 0; const com = new THREE.Vector3(); let thrust = 0, area = 0, colW = 0; const col = new THREE.Vector3(); let vert = 0, wheels = 0;
-  let fuel = 0, burn = 0, floatVol = 0;
+  let fuel = 0, burn = 0, floatVol = 0, batt = 0, battUse = 0, waterCap = 0;
   for (const p of design) {
     const d = PARTS[p.type], m = partMass(d); M += m; com.addScaledVector(p.pos, m);
     if (d.engine) thrust += staticThrust(d);
     if (d.kind === 'wheel') wheels++;
     if (d.fuel) fuel += d.fuel;
     if (d.volume) floatVol += d.volume;
+    if (d.batt) { batt += d.batt; battUse += 0.75 * d.power / 1000; }   // kWh, kW a 75 %
+    if (d.waterCap) waterCap += d.waterCap;
     // consommation a 75 % de la puissance (kg/s)
-    if (d.engine === 'prop') burn += d.bsfc * (0.75 * d.power / 1000) / 3600;
+    if (d.engine === 'prop' && !d.elec) burn += d.bsfc * (0.75 * d.power / 1000) / 3600;
     if (d.engine === 'jet') burn += d.tsfc * 0.75 * d.thrust / 3600;
     if (d.area) {
       const q = partQuat(p);
@@ -702,7 +751,7 @@ function analyse() {
   }
   if (M > 0) com.divideScalar(M);
   if (colW > 0) col.divideScalar(colW);
-  return { M, com, thrust, area, col, vert, wheels, fuel, burn, floatVol };
+  return { M, com, thrust, area, col, vert, wheels, fuel, burn, floatVol, batt, battUse, waterCap };
 }
 const markers = new THREE.Group();
 const mCom = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd23e, depthTest: false, transparent: true, opacity: 0.95 }));
@@ -727,6 +776,9 @@ function updateStats() {
     ['Autonomie (75 %)', a.burn > 0 ? `${Math.round(a.fuel / a.burn / 60)} min` : '—'],
   ];
   if (a.floatVol) rows.push(['Flottabilité', `${Math.round(a.floatVol * 1000)} kg (avion ${Math.round(a.M)} kg)`]);
+  if (a.batt) rows.push(['Batterie', `${a.batt} kWh · ${Math.round(a.batt / a.battUse * 60)} min à 75 %`]);
+  if (a.waterCap) rows.push(['Soute à eau', `${a.waterCap} kg (vide au départ)`]);
+  rows.push(['Charge utile', `${cargoCapacity()} kg`]);
   $('stat-grid').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   const b = $('balance'); b.className = 'balance';
   if (!a.area) { b.classList.add('bad'); b.textContent = 'Aucune aile horizontale : impossible de voler.'; }
@@ -738,7 +790,8 @@ function updateStats() {
     else b.textContent = `Équilibré : portance ${margin.toFixed(2)} m derrière le centre de gravité.`;
   }
   const w = [];
-  if (!a.thrust) w.push('Pas de moteur.');
+  if (!a.thrust) w.push('Pas de moteur : planeur pur (lancez un défi en vol, ou partez d\'en haut).');
+  if (a.waterCap && !a.floatVol && a.wheels) w.push('Soute à eau : rasez le lac à plus de 60 km/h, l\'écope à moins de 5 m de l\'eau (sans y plonger les moteurs).');
   if (!a.vert) w.push('Pas de dérive : l\'avion va partir en vrille.');
   if (a.wheels < 2 && !a.floatVol) w.push('Moins de 2 roues : décollage difficile.');
   if (a.floatVol && a.floatVol * 1000 < a.M * 1.3) w.push('Flotteurs trop petits pour cette masse : l\'avion coulera.');
@@ -850,7 +903,7 @@ function buildVillages(models) {
     // le village : eglise au centre, maisons autour, sans chevauchement
     const spots = [];
     const cu = R() * half * 0.6 - half * 0.3, cv = 125;
-    place(models.church, f, cu, cv, 90 + (R() - 0.5) * 30);
+    place(models.church, f, cu, cv, 90 + (R() - 0.5) * 30); f.church = fieldWorld(f, cu, cv);
     spots.push({ u: cu, v: cv, r: 20 });
     let guard = 0;
     while (spots.length < f.village + 1 && guard++ < 600) {
@@ -1004,6 +1057,12 @@ function setupFlight() {
   st.fuel = a.fuel; st.fuelMax = a.fuel; st.flaps = 0; st.massT = 0;
   removeChute(); st.chute = null;
   st.chuteRec = null;
+  // nouveaux equipements
+  st.batt = a.batt; st.battMax = a.batt; st.waterCap = a.waterCap; st.water = 0; st.dropping = false;
+  st.gearUp = false; st.gearT = 0; st.hasRetract = design.some((p) => PARTS[p.type].retract);
+  st.abOn = false; st.abT = 0; st.smokeOn = false; st.lightOn = nightFactor() > 0.35;
+  st.smokeRecs = []; st.lightRecs = []; st.scoopRecs = []; st.abRecs = [];
+  st.wingletK = Math.min(1, design.filter((p) => p.type === 'winglet').length / 2);
   for (const p of design) {
     const d = PARTS[p.type], r = p.pos.clone().sub(a.com), q = partQuat(p), h = halfExt(p), m = partMass(d);
     const sx = 2 * h.x, sy = 2 * h.y, sz = 2 * h.z;
@@ -1020,6 +1079,10 @@ function setupFlight() {
       st.floats.push({ rec, keel, fwd, up });
     }
     if (d.kind === 'chute') st.chuteRec = rec;
+    if (d.kind === 'smoke') st.smokeRecs.push(rec);
+    if (d.kind === 'light') st.lightRecs.push(rec);
+    if (d.kind === 'scoop') { rec.water = 0; st.scoopRecs.push(rec); }
+    if (d.kind === 'airbrake') st.abRecs.push(rec);
     st.parts.push(rec);
     p.obj.position.copy(r);
     if (d.area) {
@@ -1042,14 +1105,14 @@ function setupFlight() {
       });
     }
     if (d.engine) {
-      st.engines.push({ rec, dir: FWD.clone().applyQuaternion(q), type: d.engine, power: d.power || 0, thrust: d.thrust || 0,
+      st.engines.push({ rec, dir: FWD.clone().applyQuaternion(q), type: d.engine, power: d.power || 0, thrust: d.thrust || 0, elec: !!d.elec,
         // helices contrarotatives : celles de gauche tournent dans l'autre sens (couples annules)
         D: d.diam || 0, lev: 0, vi: 0, rpm: 650, spin: 0, rot: r.x < -0.1 ? -1 : 1, T: 0 });
     }
     if (d.kind === 'wheel') {
       const up = UP.clone().applyQuaternion(q);
       const top = r.clone().addScaledVector(up, d.top);          // haut de l'amortisseur
-      st.wheels.push({ rec, up, top, L0: d.top - TPL[p.type].minY, R: d.wheelR, travel: d.top * 0.85, spin: 0, comp: 0, front: -r.z > 0.3, tire0: null });
+      st.wheels.push({ rec, up, top, L0: d.top - TPL[p.type].minY, R: d.wheelR, travel: d.top * 0.85, spin: 0, comp: 0, front: -r.z > 0.3, tire0: null, retract: !!d.retract, ski: !!d.ski });
     }
   }
   I[3] = I[1]; I[6] = I[2]; I[7] = I[5];
@@ -1060,6 +1123,9 @@ function setupFlight() {
   st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.q.copy(BUILD_Q);
   st.throttle = 0; st.crashed = false; st.trim = 0; st.pitch = st.roll = st.yaw = 0; st.splash = false; st.eps = 0; st.acc = 0;
   st.Mdry = a.M - a.fuel; st.pendingCrash = null; st.gLoad = 0; st.burn = 0; st.billed = false;
+  st.gS = 1; st.vPrev = null; st.flightT = 0; st.windK = 0.15; st.bellyWarned = false; st.waterOut = 0; st.kw = 0;
+  const air = runAirStart();          // defis qui commencent en vol (planeur, approche de precision)
+  if (air) { st.pos.copy(air.pos); st.q.copy(air.q); st.vel.copy(air.vel); st.throttle = air.throttle || 0; st.gearUp = false; }
   trail.length = 0;
   for (const wh of st.wheels) {
     const t = wh.rec.p.obj.userData.tires[0]; if (t) wh.tire0 = t.position.clone();
@@ -1093,10 +1159,16 @@ function clFor(s, a) {
 // apply(F, P) : force F (N, monde) au point P (monde) ; torque(T) : couple pur ; cast(o, d, max) : rayon vers le sol
 function computeForces(dt, apply, torque, cast) {
   const atm = isa(K.com.y), rho = atm.rho, sigma = rho / 1.225;
-  const speed = K.vel.length(); st.mach = speed / atm.a;
+  windAt(K.com, st.wind || (st.wind = new THREE.Vector3()));
+  // au sol, le vent n agit que progressivement (le modele de roulage ne sait pas tenir un vent de travers sans pilote)
+  (st.windRaw || (st.windRaw = new THREE.Vector3())).copy(st.wind);
+  st.windK = clamp((st.windK === undefined ? 0 : st.windK) + (st.onGround ? -dt / 1.5 : dt / 4), 0.15, 1); st.wind.multiplyScalar(st.windK);
+  const airV = _t3.copy(K.vel).sub(st.wind);
+  const speed = airV.length(); st.mach = speed / atm.a; st.airspeed = speed;
   _qi.copy(K.q).invert();
-  const vb = _t1.copy(K.vel).applyQuaternion(_qi);
-  const beta = speed > 5 ? vb.x / speed : 0;
+  const vb = _t1.copy(airV).applyQuaternion(_qi);
+  // derapage : a basse vitesse (souffle des helices sur les ailes) il ne doit pas exploser avec un leger vent de travers
+  const beta = speed > 5 ? (vb.x / Math.max(speed, 18)) * smooth(6, 22, speed) : 0;
   if (!st.onGround && Math.abs(st.pitch) < 0.03 && speed > 20) {      // compensateur automatique
     const qb = _t2.copy(K.w).applyQuaternion(_qi).x;
     st.trim = clamp(st.trim - qb * 1.6 * dt, -0.7, 0.7);
@@ -1105,17 +1177,22 @@ function computeForces(dt, apply, torque, cast) {
   const pitchCmd = clamp(st.pitch + st.trim, -1, 1);
 
   // --- moteurs (avant les surfaces : le souffle des helices en depend)
-  const thr = st.fuel > 0 || infiniteFuel() ? st.throttle : 0;   // panne seche : les moteurs s'arretent
-  let burn = 0;
+  const thrFuel = st.fuel > 0 || infiniteFuel() ? st.throttle : 0;   // panne seche : les moteurs s'arretent
+  const thrElec = st.batt > 0 || infiniteFuel() ? st.throttle : 0;   // batterie vide : les moteurs electriques s'arretent
+  const lockEng = runEngineLocked();                                 // defi planeur : moteur coupe
+  let burn = 0, kw = 0;
   for (const e of st.engines) {
     if (e.rec.broken) { e.T = 0; e.vi = 0; continue; }
+    const thr = lockEng ? 0 : e.elec ? thrElec : thrFuel;
     const dirW = e.dirW || (e.dirW = new THREE.Vector3()); dirW.copy(e.dir).applyQuaternion(K.q);
     const Pw = toWorld(e.rec.r, _t2);
-    const V = Math.max(0, pointVel(Pw, _t3).dot(dirW));
+    const V = Math.max(0, airVel(Pw, _t3).dot(dirW));
     if (e.type === 'prop') {
-      e.lev += (thr - e.lev) * (1 - Math.exp(-dt / 0.5));
-      const Pav = e.power * e.lev * Math.max(0.05, sigma - (1 - sigma) / 7.55);   // perte de puissance en altitude
-      burn += e.rec.d.bsfc * (Pav / 1000) / 3600;                                 // consommation specifique (kg/kWh)
+      e.lev += (thr - e.lev) * (1 - Math.exp(-dt / (e.elec ? 0.25 : 0.5)));
+      // un moteur electrique ne perd pas de puissance en altitude (pas d'air a respirer), seule l'helice y perd
+      const Pav = e.power * e.lev * (e.elec ? 1 : Math.max(0.05, sigma - (1 - sigma) / 7.55));
+      if (e.elec) kw += Pav / 1000 / 0.9;                                          // rendement moteur + variateur ~90 %
+      else burn += e.rec.d.bsfc * (Pav / 1000) / 3600;                             // consommation specifique (kg/kWh)
       const A = Math.PI * (e.D / 2) ** 2;
       e.T = propThrust(Pav, V, rho, A);
       e.vi = e.T > 0 ? 0.5 * (-V + Math.sqrt(V * V + 2 * e.T / (rho * A))) : 0;
@@ -1137,7 +1214,7 @@ function computeForces(dt, apply, torque, cast) {
     if (s.rec.broken) continue;
     const nW = _t1.copy(s.n).applyQuaternion(K.q), cW = _t2.copy(s.c).applyQuaternion(K.q);
     const acW = toWorld(s.ac, new THREE.Vector3());
-    const vp = pointVel(acW, new THREE.Vector3());
+    const vp = airVel(acW, new THREE.Vector3());
     for (const e of st.engines) {                                   // souffle de l'helice
       if (e.type !== 'prop' || e.vi <= 0 || e.rec.broken) continue;
       const rel = _t3.copy(s.ac).sub(e.rec.r); const along = -rel.dot(e.dir);
@@ -1162,7 +1239,8 @@ function computeForces(dt, apply, torque, cast) {
     }
     s.cl = cl;
     if (s.stalled && s.isWing) st.stall = true;
-    const cd = 0.011 + ge * cl * cl / (Math.PI * 0.8 * s.ar) + (s.stalled ? 1.1 * Math.sin(ae) ** 2 : 0) + 0.02 * Math.abs(s.delta) + (flap ? 0.016 * st.flaps * st.flaps : 0);
+    const arEff = s.isWing ? s.ar * (1 + 0.22 * st.wingletK) : s.ar;   // saumons : moins de tourbillons marginaux
+    const cd = 0.011 + ge * cl * cl / (Math.PI * 0.8 * arEff) + (s.stalled ? 1.1 * Math.sin(ae) ** 2 : 0) + 0.02 * Math.abs(s.delta) + (flap ? 0.016 * st.flaps * st.flaps : 0);
     const qS = 0.5 * rho * V2 * s.area;
     const lift = new THREE.Vector3().copy(vp).cross(sW).normalize().multiplyScalar(cl * qS);
     lift.addScaledVector(vp.normalize(), -cd * qS);
@@ -1177,17 +1255,18 @@ function computeForces(dt, apply, torque, cast) {
   const machK = 1 + 25 * Math.max(0, st.mach - 0.72) ** 2;
   for (const rec of st.parts) {
     if (rec.broken) continue;
-    const Pw = toWorld(rec.r, new THREE.Vector3()); const vp = pointVel(Pw, _t3); const v = vp.length();
-    if (v > 0.3) apply(vp.clone().multiplyScalar(-0.5 * rho * v * rec.d.cda * machK), Pw);
+    const Pw = toWorld(rec.r, new THREE.Vector3()); const vp = airVel(Pw, _t3); const v = vp.length();
+    if (v > 0.3) apply(vp.clone().multiplyScalar(-0.5 * rho * v * cdaOf(rec) * machK), Pw);
   }
 
   // --- train d'atterrissage : suspension par rayon
   st.onGround = false;
-  const nW = st.wheels.filter((w) => !w.rec.broken).length || 1;
+  const gearIn = st.gearT > 0.35;                                     // train rentrant replie (ou en cours)
+  const nW = st.wheels.filter((w) => !w.rec.broken && !(w.retract && gearIn)).length || 1;
   const kS = st.M * 9.81 / nW / 0.08, cS = 2 * 0.55 * Math.sqrt(kS * st.M / nW);
   for (const wh of st.wheels) {
     wh.comp = 0; wh.hard = 0;
-    if (wh.rec.broken) continue;
+    if (wh.rec.broken || (wh.retract && gearIn)) continue;
     const upW = _t1.copy(wh.up).applyQuaternion(K.q);
     const o = toWorld(wh.top, new THREE.Vector3());
     const down = upW.clone().negate();
@@ -1198,7 +1277,7 @@ function computeForces(dt, apply, torque, cast) {
     const Pc = o.clone().addScaledVector(down, hit.toi);
     const n = hit.normal;
     const vp = pointVel(Pc, new THREE.Vector3()), vn = vp.dot(n);
-    wh.hard = -vn;
+    wh.hard = -vn; if (wh.hard > (st.peakHard || 0)) st.peakHard = wh.hard;
     const travel = wh.travel;
     let Fn = kS * Math.min(comp, travel) - cS * vn;
     if (comp > travel) Fn += kS * 12 * (comp - travel);               // butee de l'amortisseur
@@ -1208,12 +1287,19 @@ function computeForces(dt, apply, torque, cast) {
     f.addScaledVector(n, -f.dot(n)).normalize();
     const sd = _t3.copy(n).cross(f);
     const vf = vp.dot(f), vs = vp.dot(sd);
-    const Fs = -clamp(vs * Fn * 2.5, -0.9 * Fn, 0.9 * Fn);
-    const muLong = 0.018 + 0.7 * st.brake;
-    const Ff = -clamp(vf * Fn * (0.04 + st.brake * 3), -muLong * Fn, muLong * Fn);
+    const Fs = -clamp(vs * Fn * 1.4, -0.65 * Fn, 0.65 * Fn);
+    // neige : une roue s'enfonce (roulement 0,22), un ski glisse (0,025) ; sur piste dure, un ski frotte et freine mal
+    const snow = onSnow(Pc.x, Pc.z, Pc.y);
+    const roll = wh.ski ? (snow ? 0.025 : 0.12) : (snow ? 0.22 : 0.018);
+    const brk = wh.ski ? 0.12 : snow ? 0.25 : 0.7;
+    const muLong = roll + brk * st.brake;
+    const Ff = -clamp(vf * Fn * (roll * 2.2 + st.brake * 3), -muLong * Fn, muLong * Fn);
     apply(n.clone().multiplyScalar(Fn).addScaledVector(sd, Fs).addScaledVector(f, Ff), Pc);
     wh.spin += vf / wh.R * dt; wh.comp = comp;
   }
+
+  // aide au roulage : un pilote corrige d'instinct au palonnier ; sans ca, le moindre vent de travers fait un cheval de bois
+  if (st.onGround && speed < 45 && Math.abs(st.yaw) < 0.2) torque(_t1.set(0, -K.w.y * st.M * 2.2, 0));
 
   // --- flotteurs : poussee d'Archimede, resistance de l'eau, deraper sur le redan
   st.onWater = false;
@@ -1247,7 +1333,7 @@ function computeForces(dt, apply, torque, cast) {
   const ch = st.chute;
   if (ch && ch.state === 'open') {
     ch.t += dt;
-    const P = toWorld(ch.rec.r, new THREE.Vector3()), vp = pointVel(P, new THREE.Vector3()), v = vp.length();
+    const P = toWorld(ch.rec.r, new THREE.Vector3()), vp = airVel(P, new THREE.Vector3()), v = vp.length();
     ch.infl = Math.min(1, (ch.t / 1.8) ** 2);                        // gonflage en ~2 s
     if (v > 75 && ch.infl > 0.02) { ch.state = 'ripped'; st.lost.push('Parachute (déchiré au-dessus de 270 km/h)'); }
     else if (v > 0.3) apply(vp.clone().multiplyScalar(-0.5 * rho * v * 1.3 * ch.rec.d.chuteArea * ch.infl), P);
@@ -1257,11 +1343,35 @@ function computeForces(dt, apply, torque, cast) {
   // --- carburant : la masse diminue en volant
   if (burn > 0 && st.fuel > 0 && !infiniteFuel()) {
     st.fuel = Math.max(0, st.fuel - burn * dt);
-    st.M = st.Mdry + st.fuel;
     const ratio = st.fuelMax > 0 ? st.fuel / st.fuelMax : 0;
     for (const rec of st.parts) if (rec.d.fuel) rec.fuel = rec.d.fuel * ratio;
   }
-  st.burn = burn;
+  st.burn = burn; st.kw = kw;
+  if (kw > 0 && st.batt > 0 && !infiniteFuel()) st.batt = Math.max(0, st.batt - kw * dt / 3600);
+
+  // --- ecope : en rasant le lac, la soute se remplit (et l'eau freine l'avion)
+  st.scooping = false;
+  if (st.waterCap > 0) {
+    for (const rec of st.scoopRecs) {
+      if (rec.broken) continue;
+      const P = toWorld(_t2.set(rec.r.x, rec.r.y - rec.h.y, rec.r.z), new THREE.Vector3());
+      const vp = pointVel(P, new THREE.Vector3()), v = vp.length();
+      if (P.y < 5 && P.y > -1.5 && terrainH(P.x, P.z) < -1 && v > 17 && st.water < st.waterCap && !st.dropping) {
+        const add = Math.min(st.waterCap - st.water, 95 * dt); st.water += add; st.scooping = true;
+        // quantite de mouvement de l'eau aspiree : F = debit * vitesse
+        apply(vp.clone().multiplyScalar(-(add / dt) * 0.6), P);
+        if (Math.random() < 0.5) waterFx(P, vp, 1);
+      }
+    }
+    // largage (touche X) : ~250 kg/s par les trappes
+    if (st.dropping && st.water > 0) {
+      const out = Math.min(st.water, 260 * dt); st.water -= out; st.waterOut = (st.waterOut || 0) + out;
+      if (st.water <= 0) st.dropping = false;
+    }
+    const share = st.scoopRecs.length ? st.water / st.scoopRecs.length : 0;
+    for (const rec of st.scoopRecs) rec.water = share;
+  }
+  st.M = st.Mdry + st.fuel + (st.water || 0);
 }
 
 /* partie immergee d'une piece qui ne flotte pas -> amerrissage force */
@@ -1269,7 +1379,7 @@ function hullInWater() {
   const ck = st.parts.find((r) => r.p.type === 'cockpit' && !r.broken);
   if (ck) { const P = toWorld(ck.r, _t4.set(0, 0, 0)); if (P.y < -0.2 && terrainH(P.x, P.z) < P.y) st.pendingCrash = st.pendingCrash || ['L\'avion a coulé', 'Le cockpit est passé sous l\'eau : les flotteurs ne portaient pas assez.']; }
   for (const rec of st.parts) {
-    if (rec.broken || rec.d.kind === 'float' || rec.d.kind === 'wheel') continue;
+    if (rec.broken || rec.d.kind === 'float' || rec.d.kind === 'wheel' || rec.d.kind === 'scoop') continue;
     const P = toWorld(_t3.set(rec.r.x, rec.r.y - rec.h.y * 0.85, rec.r.z), _t4.set(0, 0, 0));
     if (P.y < -0.12 && terrainH(P.x, P.z) < P.y) return rec;
   }
@@ -1329,6 +1439,7 @@ function setupRapierBody() {
   const bd = RAPIER.RigidBodyDesc.dynamic().setTranslation(st.pos.x, st.pos.y, st.pos.z).setRotation(rq(st.q))
     .setAngularDamping(0.05).setCcdEnabled(true).setCanSleep(false);
   planeBody = world.createRigidBody(bd); ccdOn = true;
+  if (st.vel.lengthSq() > 0) planeBody.setLinvel(rv(st.vel), true);
   for (const rec of st.parts) {
     let cd;
     if (rec.d.kind === 'wheel') {
@@ -1429,12 +1540,16 @@ function stepRapier(dt) {
     const gForce = ev.totalForceMagnitude() / (rec.d.mass * 9.81);
     if (vn > lim[0] || vt > lim[1] || gForce > 400) {
       toBreak.set(rec, `${rec.d.name} a percuté le sol à ${Math.round(rec.vPre.length() * 3.6)} km/h.`);
+    } else if (st.hasRetract && st.gearT > 0.5 && kind !== 'wheel' && vt > 12 && !st.bellyWarned) {
+      st.bellyWarned = true;
+      st.pendingCrash = ['Atterrissage train rentré', `${rec.d.name} a raclé le sol à ${Math.round(vt * 3.6)} km/h : vous avez oublié de sortir le train (touche G).`];
     }
   });
   eventQueue.drainCollisionEvents(() => {});
   if (planeBody) readBody();
   for (const [rec, why] of toBreak) { if (planeBody || rec.p.type !== 'cockpit') breakPart(rec, why); if (!planeBody) break; }
   // eau : une piece qui ne flotte pas plonge -> amerrissage force (les flotteurs, eux, portent l'avion)
+  if (planeBody && st.bellyWarned && st.pendingCrash && !st.crashed) { const pc = st.pendingCrash; st.pendingCrash = null; showCrash(...pc); }
   if (planeBody && !st.splash) {
     const wet = hullInWater();
     const fatal = st.pendingCrash || (wet && K.vel.length() > 5 ? ['Amerrissage forcé', `${wet.d.name} a plongé dans l'eau.`] : null);
@@ -1445,9 +1560,9 @@ function stepRapier(dt) {
   }
   // la masse de carburant diminue : on met a jour les collisionneurs de temps en temps
   st.massT += dt;
-  if (planeBody && st.massT > 1) {
+  if (planeBody && st.massT > (st.scooping || st.dropping ? 0.2 : 1)) {
     st.massT = 0;
-    for (const rec of st.parts) if (rec.d.fuel && rec.collider && rec.collider.setMass) rec.collider.setMass(rec.d.mass + rec.fuel);
+    for (const rec of st.parts) if ((rec.d.fuel || rec.d.waterCap) && rec.collider && rec.collider.setMass) rec.collider.setMass(rec.d.mass + rec.fuel + (rec.water || 0));
   }
 }
 
@@ -1480,6 +1595,7 @@ function stepCustom(dt) {
       const n = terrainNormal(P.x, P.z, new THREE.Vector3());
       const vp = pointVel(P, new THREE.Vector3()), vn = vp.dot(n);
       if ((-vn > 5.5 || vp.length() > 38) && !st.crashed) { showCrash('Crash', rec.d.name + ' a percuté le sol à ' + Math.round(vp.length() * 3.6) + ' km/h.'); return; }
+      if (st.hasRetract && st.gearT > 0.5 && vp.length() > 12 && !st.crashed) { showCrash('Atterrissage train rentré', `${rec.d.name} a raclé le sol : sortez le train (touche G) avant de vous poser.`); return; }
       const Fn = Math.max(0, kB * Math.min(pen, 0.5) - cB * vn) / 4;
       const vt = vp.addScaledVector(n, -vn);
       const F = n.multiplyScalar(Fn).addScaledVector(vt, -Math.min(0.55 * Fn / Math.max(vt.length(), 0.3), Fn * 3));
@@ -1541,7 +1657,7 @@ function physicsFrame(dt) {
 let debris = null;
 function showCrash(title, msg) {
   if (st.crashed) return;
-  st.crashed = true;
+  st.crashed = true; PILOT.crashes++; savePilot();
   $('crash-title').textContent = title; $('crash-msg').textContent = msg; $('crash').hidden = false;
   if (!(RAPIER && world)) {
     debris = st.parts.map((r) => {
@@ -1714,6 +1830,19 @@ function animateParts(dt) {
     for (const sp of e.rec.p.obj.userData.spinners) sp.rotation.z = e.spin;
     for (const g of e.rec.p.obj.userData.glow) g.emissiveIntensity = 0.5 + e.lev * 9;
   }
+  // train rentrant : la jambe remonte et s'escamote ; aerofreins : les volets s'ouvrent ; phares
+  st.gearT = clamp(st.gearT + (st.gearUp ? dt : -dt) / 1.6, 0, 1);
+  st.abT = clamp(st.abT + (st.abOn ? dt : -dt) / 0.8, 0, 1);
+  for (const w of st.wheels) {
+    if (!w.retract || w.rec.broken) continue;
+    const o = w.rec.p.obj, k = st.gearT;
+    o.scale.y = 1 - 0.8 * k; o.position.copy(w.rec.r).addScaledVector(w.up, 0.4 * k); o.visible = k < 0.98;
+  }
+  for (const rec of st.abRecs) {
+    if (rec.broken) continue;
+    for (const f of rec.p.obj.userData.flaps) f.rotation.x = -f.userData.flap * st.abT * 1.05;
+  }
+  for (const rec of st.lightRecs) for (const m of rec.p.obj.userData.lamps) m.emissiveIntensity = st.lightOn && !rec.broken ? 14 : 0.6;
   for (const w of st.wheels) {
     if (w.rec.broken) continue;
     for (const t of w.rec.p.obj.userData.tires) {
@@ -1765,10 +1894,23 @@ const audio = {
   set(thr) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.osc.frequency.setTargetAtTime(38 + thr * 70, t, 0.2); this.osc2.frequency.setTargetAtTime(19 + thr * 35, t, 0.2);
-    this.filt.frequency.setTargetAtTime(250 + thr * 1400, t, 0.2);
-    this.gain.gain.setTargetAtTime(mode === 'fly' && !st.crashed ? 0.025 + thr * 0.06 : 0, t, 0.15);
+    // tout electrique : sifflement aigu et discret ; moteur thermique : grondement
+    const elec = st.engines && st.engines.length && st.engines.every((e) => e.elec);
+    this.osc.frequency.setTargetAtTime(elec ? 180 + thr * 520 : 38 + thr * 70, t, 0.2); this.osc2.frequency.setTargetAtTime(elec ? 90 + thr * 260 : 19 + thr * 35, t, 0.2);
+    this.filt.frequency.setTargetAtTime(elec ? 900 + thr * 1800 : 250 + thr * 1400, t, 0.2);
+    this.gain.gain.setTargetAtTime(mode === 'fly' && !st.crashed && !photo.on ? (elec ? 0.006 + thr * 0.014 : 0.025 + thr * 0.06) : 0, t, 0.15);
   },
+  beep(freq, dur, vol = 0.08, type = 'sine', delay = 0) {
+    if (!this.ctx) return;
+    try {
+      const C = this.ctx, t = C.currentTime + delay, o = C.createOscillator(), g = C.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* rien */ }
+  },
+  click() { this.beep(1400, 0.05, 0.05, 'square'); },
+  squelch() { this.beep(2200, 0.06, 0.03, 'sawtooth'); this.beep(900, 0.08, 0.025, 'square', 0.06); },
+  chime() { this.beep(880, 0.25, 0.07); this.beep(1320, 0.4, 0.06, 'sine', 0.12); },
   // explosion : bruit blanc filtre passe-bas avec une longue queue + coup sourd grave
   boom(water) {
     if (!this.ctx) return;
@@ -1822,8 +1964,11 @@ const CAST = {
   lucie:   { name: 'Lucie Ferrand', role: 'cartographe du Belvédère', color: '#c9a2ff' },
   marcel:  { name: 'Marcel Brunet', role: 'mécanicien à Saint-Arnaud', color: '#8fd0ff' },
   victor:  { name: 'Victor Krall', role: 'pilote de la vallée, rival', color: '#ff6b4a' },
+  joseph:  { name: 'Joseph Bellanger', role: 'apiculteur de Valmont', color: '#f2d24b' },
+  camille: { name: 'Camille Dutour', role: 'gardienne du refuge de l\'Aigle', color: '#7fe0d0' },
+  tour:    { name: 'Tour de SkyForge', role: 'contrôle aérien', color: '#8fd0ff' },
 };
-const CHAPTERS = { 1: 'L\'héritage', 2: 'La vallée coupée', 3: 'Le chantier du col', 4: 'La Brèche' };
+const CHAPTERS = { 1: 'L\'héritage', 2: 'La vallée coupée', 3: 'Le chantier du col', 4: 'La Brèche', 5: 'Après la Brèche' };
 const PROLOGUE = [
   ['odile', 'Si tu lis ces mots, c\'est que le hangar est à toi. Je ne laisse pas grand-chose : un vieux bimoteur, quelques outils, et une vallée qui a besoin d\'ailes.'],
   ['odile', 'Depuis l\'éboulement du col de la Brèche, la route est coupée. Valmont, Saint-Arnaud, Combe-Noire, Les Aiguilles, Le Belvédère : plus rien n\'arrive par la terre. Il ne reste que le ciel.'],
@@ -1832,6 +1977,12 @@ const PROLOGUE = [
 const FIELD = (id) => AIRFIELDS.find((f) => f.id === id);
 const COL = { x: -1150, z: -1350 };                 // zone de tir du col de la Breche
 const SMOKE_SITE = { x: -3250, z: -3250 };          // randonneurs perdus, pentes de la Combe-Noire
+const REFUGE = { x: -1600, z: 2650 };               // refuge de l'Aigle, sans piste (largage)
+const FIRE_SITE = { x: -2900, z: -3700 };           // feu de foret au-dessus de Combe-Noire
+const RUINS = { x: -1800, z: 500 };                 // ruines de Castel-Roc, sur une butte
+const VIADUCT = { x: 1741, z: -965, ang: 75, len: 520, off: 10, deck: 58 };   // viaduc au sud du lac
+const CANYON = [[-1700, -800], [-1150, -1350], [-1550, -2000], [-2300, -2550], [-2950, -3050]];   // course du chapitre 5
+function canyonRings(agl = 70) { return CANYON.map(([x, z]) => ({ kind: 'ring', x, z, y: groundMax(x, z, 160) + agl })); }
 function groundMax(x, z, r) { let m = -Infinity; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) m = Math.max(m, terrainH(x + i * r / 2, z + j * r / 2)); return Math.max(m, 0); }
 function ringsAround(fid, n, radius, agl, phase = 0) {
   const f = FIELD(fid), out = [];
@@ -1904,6 +2055,37 @@ const QUESTS = [
     steps: () => [{ kind: 'overfly', x: COL.x, z: COL.z, agl: 120, r: 180, drop: true, label: 'Zone de tir du col' }, { kind: 'land', field: 'main' }],
     outro: [['marcel', 'BOUM ! Écoute ça... La Brèche est ouverte ! Les camions passeront dès demain.'], ['ines', 'Les routes rouvrent, mais la vallée ne vous oubliera pas.'],
       ['odile', 'Si tu lis ce dernier mot, c\'est que la route est rouverte. Je savais que tu y arriverais. Le ciel de la vallée est à toi, maintenant. — Odile']] },
+  // ---------------- chapitre 5 : Apres la Breche ----------------
+  { id: 'ruches', chapter: 5, giver: 'joseph', title: 'Les ruches de Valmont', start: 'valmont', reward: 9000, cargo: 200, cargoName: 'ruches', fragile: { g: 2.1, vs: 2.6 },
+    brief: 'Transportez 200 kg de ruches de Valmont au Belvédère sans dépasser 2,1 g ni toucher le sol à plus de 2,6 m/s.',
+    intro: [['joseph', 'Joseph Bellanger, apiculteur. Les camions passent, mais mes abeilles détestent les virages de la route. Il me faut 200 kg de ruches au Belvédère, pour la lavande d\'altitude.'], ['joseph', 'Soyez doux : au-delà de 2,1 g ou d\'un atterrissage un peu sec, les cadres se brisent et l\'essaim s\'envole. Le petit chiffre « g » est affiché sous l\'altitude.']],
+    steps: () => [{ kind: 'land', field: 'belvedere' }],
+    outro: [['joseph', 'Pas une abeille de perdue ! Vous aurez un pot du premier miel, promis.'], ['marcel', 'Bonne nouvelle : j\'ai reçu des skis et une soute à eau avec écope. Je te les ai débloqués, tu vas vite comprendre pourquoi.']] },
+  { id: 'refuge', chapter: 5, giver: 'camille', title: 'Le refuge sans piste', start: 'aiguilles', reward: 10000, cargo: 80, cargoName: 'colis de vivres', crates: 2,
+    brief: 'Larguez un colis sous parachute (touche X) à moins de 90 m du refuge de l\'Aigle. Deux colis à bord, puis retour aux Aiguilles.',
+    intro: [['camille', 'Ici Camille, au refuge de l\'Aigle. Pas de route, pas de piste, et la saison commence : j\'ai besoin de vivres.'], ['camille', 'Passez bas et lentement au-dessus du refuge et larguez avec la touche X. Le colis tombe sous un petit parachute : anticipez, il continue d\'avancer après le largage. Vous en avez deux.']],
+    steps: () => [{ kind: 'airdrop', x: REFUGE.x, z: REFUGE.z, r: 90, label: 'Refuge de l\'Aigle' }, { kind: 'land', field: 'aiguilles' }],
+    outro: [['camille', 'Reçu ! Le colis a roulé jusqu\'à ma porte. Vous savez viser.'], ['camille', 'Je monte bientôt à l\'altiport des Séracs, là-haut. On se reverra.']] },
+  { id: 'feu', chapter: 5, giver: 'marcel', title: 'Feu sur la Combe', start: 'belvedere', reward: 14000, needs: 'scoop', time: 900,
+    brief: 'Équipez une soute à eau, écopez sur le lac puis larguez sur l\'incendie au-dessus de Combe-Noire jusqu\'à l\'éteindre. 15 minutes.',
+    intro: [['marcel', 'Un feu de forêt a pris au-dessus de Combe-Noire ! Les pompiers ne peuvent pas monter.'], ['marcel', 'Monte la soute à eau. Rase le lac à plus de 60 km/h, l\'écope à moins de 5 m de l\'eau, sans y tremper les moteurs : la soute se remplit toute seule. Puis largue sur le feu avec X, bas et face au vent. Plus tu traînes, plus il grossit : il faudra sans doute plusieurs passages.']],
+    steps: () => [{ kind: 'scoop', amount: 350 }, { kind: 'fire', x: FIRE_SITE.x, z: FIRE_SITE.z, r: 150, hp: 1100 }],
+    outro: [['marcel', 'Il est éteint ! Toute la Combe a vu ton avion faire des allers-retours. Tu viens de sauver la forêt.'], ['ines', 'Ne t\'éloigne pas trop ce soir. J\'aurai peut-être besoin de toi.']] },
+  { id: 'nuit', chapter: 5, giver: 'ines', title: 'Évacuation de nuit', start: 'valmont', reward: 12000, night: true, time: 780,
+    brief: 'De nuit : allez chercher un blessé à Combe-Noire et ramenez-le à Valmont en moins de 13 minutes. Suivez le balisage des pistes.',
+    intro: [['ines', 'Un bûcheron s\'est blessé à Combe-Noire, il faut l\'opérer ici, à Valmont. Il fait nuit noire.'], ['ines', 'Les pistes sont balisées. Allumez votre phare (L) si vous en avez un, et fiez-vous au compas. Volez haut : les montagnes ne se voient pas la nuit.']],
+    steps: () => [{ kind: 'land', field: 'combe', pickup: 90, label: 'Le blessé' }, { kind: 'land', field: 'valmont' }],
+    outro: [['ines', 'Il est au bloc. Grâce à vous, il gardera sa jambe. Les vols de nuit de la vallée, c\'est vous désormais.']] },
+  { id: 'altiport', chapter: 5, giver: 'camille', title: 'L\'altiport des Séracs', start: 'aiguilles', reward: 15000,
+    brief: 'Posez-vous en montée sur l\'altiport enneigé des Séracs (1 130 m, pente de 8 %), arrêtez-vous, puis redescendez aux Aiguilles.',
+    intro: [['camille', 'Je suis à l\'altiport des Séracs. La piste est en pente : on se pose en montant, toujours, et on redécolle en descendant.'], ['camille', 'Elle est couverte de neige : des roues s\'y enfoncent, des skis glissent. À vous de voir. Visez le bas de la piste et gardez de la puissance jusqu\'au bout.']],
+    steps: () => [{ kind: 'land', field: 'seracs' }, { kind: 'land', field: 'aiguilles' }],
+    outro: [['camille', 'Bienvenue dans le club des pilotes de glacier ! Il n\'y en a pas beaucoup.'], ['victor', 'J\'ai entendu dire que tu te posais sur les glaciers maintenant... Il est temps de régler nos comptes.']] },
+  { id: 'revanche', chapter: 5, giver: 'victor', title: 'La revanche de Krall', start: 'arnaud', reward: 20000, race: { speed: 66 },
+    brief: 'Course contre Victor : passez les cinq anneaux du canyon du col avant lui. Son avion rouge vole à côté de vous.',
+    intro: [['victor', 'Le canyon du col, cinq anneaux, de Saint-Arnaud jusqu\'au-dessus de la Combe. Moi contre toi, pour de vrai cette fois.'], ['victor', 'Je pars en même temps que toi. Le premier au dernier anneau a gagné. Ne me suis pas de trop près, je n\'aime pas les rétroviseurs.']],
+    steps: () => canyonRings(70),
+    outro: [['victor', '... Bon. Tu m\'as battu, dans mon propre canyon. Odile disait que tu avais du talent. Elle était loin du compte.'], ['odile', 'P.-S. — Si Victor t\'a félicitée, c\'est que tu as tout vu de la vallée. Garde le hangar ouvert, il y aura toujours quelqu\'un qui aura besoin d\'ailes. — Odile']] },
 ];
 QUESTS.forEach((q, i) => { const prev = QUESTS[i - 1]; q.requires = prev && prev.chapter === q.chapter ? [prev.id] : []; });
 
@@ -1935,7 +2117,18 @@ function nextDialog() {
 }
 
 /* ---------- carnet de vol ---------- */
-function openJournal() {
+let journalTab = 'story';
+const JOURNAL_TABS = [['story', 'Histoire'], ['achv', 'Succès'], ['pilot', 'Pilote & brevets'], ['cards', 'Cartes postales']];
+function openJournal(tab) {
+  if (tab) journalTab = tab;
+  if (gameMode !== 'story' && journalTab === 'story') journalTab = 'pilot';
+  $('journal-tabs').innerHTML = JOURNAL_TABS.filter(([k]) => k !== 'story' || gameMode === 'story')
+    .map(([k, l]) => `<button class="tab" role="tab" aria-selected="${k === journalTab}" data-tab="${k}">${l}</button>`).join('');
+  $('journal-tabs').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openJournal(b.dataset.tab)));
+  $('journal').hidden = false;
+  if (journalTab === 'achv') { $('journal-list').innerHTML = achievementsHTML(); return; }
+  if (journalTab === 'pilot') { $('journal-list').innerHTML = pilotHTML(); return; }
+  if (journalTab === 'cards') { $('journal-list').innerHTML = postcardsHTML(); return; }
   const fmtT = (s) => `${Math.floor(s / 60)} min${s % 60 ? ' ' + (s % 60) + ' s' : ''}`;
   let html = `<p class="journal-intro">${SAGA.done.length} / ${QUESTS.length} quêtes terminées · fonds : ${fmt(money)} cr</p>`;
   for (const ch of Object.keys(CHAPTERS).map(Number)) {
@@ -1962,6 +2155,7 @@ function openJournal() {
 }
 function acceptQuest(id) {
   const q = QUESTS.find((x) => x.id === id); if (!q || !questAvailable(q)) return;
+  if (RUN) cancelRun();                    // un defi ou un contrat arme passerait avant la quete
   SAGA.active = id; saveSaga();
   const f = FIELD(q.start); setSpawn(f); $('spawn').value = f.id; store('skyforge.spawn', f.id);
   $('journal').hidden = true;
@@ -1982,35 +2176,103 @@ function updateQuestBox() {
 /* ---------- deroulement en vol ---------- */
 let qrun = null;
 const questGroup = new THREE.Group(); scene.add(questGroup);
+/* Un « run » = ce qui se joue pendant le vol : une quete de l'histoire, un defi chronometre ou un contrat.
+   Les trois partagent le meme moteur d'etapes (anneaux, atterrissages, survols, ecopage, feu, largage...). */
+function currentRunDef() {
+  if (RUN && RUN.type === 'challenge') { const q = challengeQ(RUN.id); if (q) return { q, src: 'challenge' }; }
+  if (RUN && RUN.type === 'contract') { const q = contractQ(RUN.id); if (q) return { q, src: 'contract' }; }
+  if (gameMode !== 'story') return null;
+  const q = QUESTS.find((x) => x.id === SAGA.active);
+  return q ? { q, src: 'quest' } : null;
+}
 function questFlightStart() {
   clearQuestMarkers();
-  qrun = null;
-  if (gameMode !== 'story') return;
-  const q = QUESTS.find((x) => x.id === SAGA.active); if (!q) return;
-  if (spawn.id !== q.start) { qrun = { q, blocked: `Partez de ${FIELD(q.start).name} pour cette quête (menu Départ de l'atelier).` }; return; }
-  if (q.cargo && cargoCapacity() < q.cargo) { qrun = { q, blocked: `Charge utile insuffisante : ${cargoCapacity()} kg pour ${q.cargo} kg de ${q.cargoName}. Ajoutez du fuselage.` }; return; }
-  qrun = { q, steps: q.steps(), idx: 0, t: 0, hold: 0, visited: [], done: false, failed: null };
+  qrun = null; ghostStop(); flightStartTrack();
+  for (const c of crates) scene.remove(c.grp); crates.length = 0;
+  const def = currentRunDef();
+  ENV.forceHour = def && def.q.night ? 23 : null; updateLighting(); st.lightOn = nightFactor() > 0.35;
+  if (!def) return;
+  const q = def.q, src = def.src;
+  if (q.start && spawn.id !== q.start) { qrun = { q, src, blocked: `Partez de ${FIELD(q.start).name} (menu Départ de l'atelier).` }; return; }
+  if (q.cargo && cargoCapacity() < q.cargo) { qrun = { q, src, blocked: `Charge utile insuffisante : ${cargoCapacity()} kg pour ${q.cargo} kg de ${q.cargoName}. Ajoutez du fuselage.` }; return; }
+  if (q.needs && !design.some((p) => p.type === q.needs)) { qrun = { q, src, blocked: `Il faut la pièce « ${PARTS[q.needs].name} » sur l'avion.` }; return; }
+  qrun = { q, src, steps: q.steps(), idx: 0, t: 0, hold: 0, visited: [], done: false, failed: null, crates: q.crates || 0, aux: { maxG: 1, hist: [], pA: 0, rA: 0, comfort: 1 } };
   if (q.cargo) addCargo(q.cargo);
+  if (q.race) ghostStart(qrun.steps, q.race.speed);
+  if (q.onStart) q.onStart(qrun);
   buildQuestMarkers();
 }
 function inRunway(f, x, z) { const { u, v } = fieldLocal(f, x, z); return Math.abs(u) < f.len / 2 + 40 && Math.abs(v) < f.wid / 2 + 45; }
 function stoppedOnGround() { return st.onGround && st.vel.length() < 1.5; }
+// voltige : cumul des rotations en tangage et en roulis sur les 30 dernieres secondes
+function trackAerobatics(a, dt) {
+  const wb = _t1.copy(st.w).applyQuaternion(_qi.copy(st.q).invert());
+  a.pA += wb.x * dt; a.rA += wb.z * dt; a.tt = (a.tt || 0) + dt;
+  a.hist.push([a.tt, a.pA, a.rA]); while (a.hist.length && a.hist[0][0] < a.tt - 30) a.hist.shift();
+  let pMin = Infinity, pMax = -Infinity, rMin = Infinity, rMax = -Infinity;
+  for (const [, p, r] of a.hist) { pMin = Math.min(pMin, p); pMax = Math.max(pMax, p); rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); }
+  if (st.onGround) { a.hist.length = 0; return; }
+  if (Math.max(a.pA - pMin, pMax - a.pA) > Math.PI * 1.9 && !a.loop) { a.loop = true; a.hist.length = 0; onAerobatic('loop'); }
+  if (Math.max(a.rA - rMin, rMax - a.rA) > Math.PI * 1.9 && !a.roll) { a.roll = true; a.hist.length = 0; onAerobatic('roll'); }
+}
 function questUpdate(dt) {
-  if (!qrun || qrun.blocked || qrun.done || qrun.failed) return;
+  if (!qrun || qrun.blocked || qrun.done || qrun.failed) { st.peakHard = 0; return; }
   if (st.crashed) { questFail(`L'avion s'est écrasé${qrun.q.cargo && st.cargo ? ', la cargaison est perdue' : ''}.`); return; }
   qrun.t += dt;
-  if (qrun.q.time && qrun.t > qrun.q.time) { questFail('Temps écoulé.'); return; }
+  const q = qrun.q, a = qrun.aux;
+  if (q.time && qrun.t > q.time) { questFail('Temps écoulé.'); return; }
+  // cargaison fragile (ruches) et passagers : facteur de charge et atterrissage
+  const hard = st.peakHard || 0; st.peakHard = 0;
+  a.maxG = Math.max(a.maxG, st.gS);
+  if (q.fragile && st.cargo) {
+    if (st.gS > q.fragile.g) { questFail(`Les ${q.cargoName} ont été secouées à ${st.gS.toFixed(1)} g.`); return; }
+    if (hard > q.fragile.vs) { questFail(`Atterrissage trop sec pour les ${q.cargoName} (${hard.toFixed(1)} m/s).`); return; }
+  }
+  if (q.passengers && st.cargo) {
+    const bank = Math.abs(Math.asin(clamp(_t2.copy(RIGHT).applyQuaternion(st.q).y, -1, 1)));
+    const harsh = Math.max(0, st.gS - 1.6) * 0.5 + Math.max(0, 0.4 - st.gS) * 0.6 + Math.max(0, bank - 0.8) * 0.25 + Math.max(0, hard - 2.5) * 0.15;
+    a.comfort = Math.max(0.3, a.comfort - harsh * dt);
+  }
+  trackAerobatics(a, dt);
+  if (q.race) { ghostUpdate(dt); if (rival.done && qrun.idx < qrun.steps.length) { questFail(`${rival.name} a passé le dernier anneau avant vous.`); return; } }
   const s = qrun.steps[qrun.idx]; if (!s) return;
   const p = st.pos, agl = p.y - Math.max(terrainH(p.x, p.z), 0);
   let ok = false;
   if (s.kind === 'ring') ok = Math.hypot(p.x - s.x, p.y - s.y, p.z - s.z) < 17;
-  else if (s.kind === 'overfly') ok = Math.hypot(p.x - s.x, p.z - s.z) < s.r && agl < s.agl;
+  else if (s.kind === 'overfly') ok = Math.hypot(p.x - s.x, p.z - s.z) < s.r && agl < s.agl && (!s.smokeReq || st.smokeOn);
   else if (s.kind === 'alt') ok = p.y >= s.alt;
-  else if (s.kind === 'water') {
+  else if (s.kind === 'under') ok = underViaduct(p);
+  else if (s.kind === 'scoop') ok = st.water >= Math.min(s.amount, st.waterCap - 1);
+  else if (s.kind === 'loop') ok = !!a.loop;
+  else if (s.kind === 'roll') ok = !!a.roll;
+  else if (s.kind === 'airdrop') ok = !!a.dropHit;
+  else if (s.kind === 'fire') {
+    if (!a.fire) a.fire = { hp: s.hp, hp0: s.hp, out: st.waterOut };
+    const f = a.fire; f.hp += 1.4 * dt;                         // le feu grossit tant qu'on ne l'eteint pas
+    const out = st.waterOut - f.out; f.out = st.waterOut;
+    if (out > 0) {
+      const near = Math.hypot(p.x - s.x, p.z - s.z) < s.r + Math.min(agl * 0.4, 60) && agl < 170;
+      if (near) { f.hp -= out * (agl < 90 ? 1 : 0.6); f.hits = (f.hits || 0) + out; } else f.miss = (f.miss || 0) + out;
+    }
+    fireScale(f.hp / f.hp0);
+    ok = f.hp <= 0;
+  } else if (s.kind === 'water') {
     const inLake = Math.hypot(p.x - LAKE.x, p.z - LAKE.z) < LAKE.r * 1.1;
     qrun.hold = inLake && st.onWater && st.vel.length() < 2 ? qrun.hold + dt : 0; ok = qrun.hold > 1.5;
+  } else if (s.kind === 'glide') {
+    if (!st.onGround) a.airborne = true;
+    a.dist = Math.hypot(p.x - a.x0, p.z - a.z0);
+    ok = a.airborne && stoppedOnGround();
+  } else if (s.kind === 'precision') {
+    const f = FIELD(s.field);
+    if (!a.td && st.onGround && hard > 0.05 && inRunway(f, p.x, p.z)) {
+      const { u, v } = fieldLocal(f, p.x, p.z), aim = -f.len / 2 + 300;
+      a.td = { du: u - aim, v, vs: hard };
+      toast(`Toucher : ${Math.round(Math.abs(u - aim))} m ${u > aim ? 'après' : 'avant'} le repère, ${hard.toFixed(1)} m/s`, '');
+    }
+    ok = !!a.td && stoppedOnGround() && inRunway(f, p.x, p.z);
   } else if (s.kind === 'land' || s.kind === 'land_any' || s.kind === 'land_set') {
-    const f = s.kind === 'land' ? FIELD(s.field) : AIRFIELDS.find((a) => inRunway(a, p.x, p.z));
+    const f = s.kind === 'land' ? FIELD(s.field) : AIRFIELDS.find((af) => inRunway(af, p.x, p.z));
     const good = f && inRunway(f, p.x, p.z) && stoppedOnGround() && (s.kind !== 'land_set' || (s.fields.includes(f.id) && !qrun.visited.includes(f.id)));
     qrun.hold = good ? qrun.hold + dt : 0;
     if (qrun.hold > 1.2) {
@@ -2021,45 +2283,65 @@ function questUpdate(dt) {
   }
   if (!ok) return;
   if (s.drop) { removeCargo(); toast('Charge larguée sur la zone de tir.', 'ok'); }
+  else if (s.pickup) { addCargo(s.pickup); toast(`${s.label} est à bord. Décollez !`, 'ok'); }
   else if (s.kind === 'ring') toast(`Anneau ${qrun.steps.slice(0, qrun.idx + 1).filter((x) => x.kind === 'ring').length} / ${qrun.steps.filter((x) => x.kind === 'ring').length}`, 'ok');
   else if (s.kind === 'overfly') toast(`${s.label} : fait`, 'ok');
   else if (s.kind === 'alt') toast(`${s.alt} m atteints`, 'ok');
   else if (s.kind === 'water') toast('Amerrissage réussi', 'ok');
+  else if (s.kind === 'under') toast('Sous le viaduc !', 'ok');
+  else if (s.kind === 'scoop') toast(`Soute pleine : ${Math.round(st.water)} kg d'eau. Cap sur le feu !`, 'ok');
+  else if (s.kind === 'fire') { toast('Feu éteint !', 'ok'); fireScale(0); }
+  else if (s.kind === 'loop') toast('Boucle réussie', 'ok');
+  else if (s.kind === 'roll') toast('Tonneau réussi', 'ok');
   qrun.idx++;
   refreshQuestMarkers();
-  if (qrun.idx >= qrun.steps.length) questComplete();
+  if (qrun.idx >= qrun.steps.length) runComplete();
+}
+function runComplete() {
+  if (qrun.src === 'challenge') { challengeComplete(); return; }
+  if (qrun.src === 'contract') { contractComplete(); return; }
+  questComplete();
 }
 function questComplete() {
   const q = qrun.q; qrun.done = true;
   const chapBefore = Object.keys(CHAPTERS).filter((c) => chapterUnlocked(+c)).length;
   if (!SAGA.done.includes(q.id)) SAGA.done.push(q.id);
   SAGA.active = null; saveSaga();
-  removeCargo(); clearQuestMarkers();
+  removeCargo(); clearQuestMarkers(); ghostStop();
   earn(q.reward, `Quête terminée : ${q.title}`);
+  checkAchievements();
   const newChap = Object.keys(CHAPTERS).filter((c) => chapterUnlocked(+c)).length > chapBefore;
   showDialog(q.outro, () => {
     if (newChap) { const n = Object.keys(CHAPTERS).filter((c) => chapterUnlocked(+c)).length; toast(`Chapitre ${n} débloqué : ${CHAPTERS[n]}. Nouvelles pièces dans l'atelier.`, 'ok'); }
-    if (SAGA.done.length === QUESTS.length) toast('Fin de l\'histoire. Merci d\'avoir volé pour la vallée ! Le mode libre continue.', 'ok');
+    if (SAGA.done.length === QUESTS.length) toast('Fin de l\'histoire. Merci d\'avoir volé pour la vallée ! Défis, contrats et mode libre continuent.', 'ok');
   });
 }
 function questFail(reason) {
-  qrun.failed = reason;
-  toast(`Quête échouée : ${reason} R pour réessayer.`, 'bad');
+  qrun.failed = reason; ghostStop(false);
+  toast(`${qrun.src === 'challenge' ? 'Défi' : qrun.src === 'contract' ? 'Contrat' : 'Quête'} échoué : ${reason} R pour réessayer.`, 'bad');
 }
 function questTarget() {
   if (!qrun || !qrun.steps || qrun.done || qrun.failed) return null;
   const s = qrun.steps[qrun.idx]; if (!s) return null;
-  if (s.kind === 'land') { const f = FIELD(s.field); return { x: f.x, z: f.z, label: `Atterrir à ${f.name}` }; }
+  if (s.kind === 'land') { const f = FIELD(s.field); return { x: f.x, z: f.z, label: `${s.pickup ? 'Aller chercher ' + s.label.toLowerCase() + ' à' : 'Atterrir à'} ${f.name}` }; }
   if (s.kind === 'land_set') {
     const left = s.fields.filter((id) => !qrun.visited.includes(id)).map(FIELD);
     const near = left.sort((a, b) => Math.hypot(a.x - st.pos.x, a.z - st.pos.z) - Math.hypot(b.x - st.pos.x, b.z - st.pos.z))[0];
     return { x: near.x, z: near.z, label: `Atterrir à ${left.map((f) => f.name).join(', ')}` };
   }
   if (s.kind === 'ring') return { x: s.x, z: s.z, y: s.y, label: `Anneau à ${Math.round(s.y)} m d'altitude` };
-  if (s.kind === 'overfly') return { x: s.x, z: s.z, label: `${s.label} : passer à moins de ${s.agl} m du sol` };
+  if (s.kind === 'overfly') return { x: s.x, z: s.z, label: `${s.label} : passer à moins de ${s.agl} m du sol${s.smokeReq ? ', fumée allumée (T)' : ''}` };
   if (s.kind === 'water') return { x: LAKE.x, z: LAKE.z, label: 'Amerrir sur le lac et s\'arrêter' };
   if (s.kind === 'alt') return { x: st.pos.x, z: st.pos.z - 1, label: `Monter à ${s.alt} m (actuellement ${Math.round(st.pos.y)} m)`, noDir: true };
   if (s.kind === 'land_any') { const nf = nearestField(st.pos.x, st.pos.z).f; return { x: nf.x, z: nf.z, label: 'Se poser sur n\'importe quel aérodrome' }; }
+  if (s.kind === 'under') return { x: VIADUCT.x, z: VIADUCT.z, label: `Passer sous le viaduc du lac (tablier à ${VIADUCT.deck} m)` };
+  if (s.kind === 'scoop') return { x: LAKE.x, z: LAKE.z, label: `Écoper ${s.amount} kg sur le lac (${Math.round(st.water || 0)} kg)` };
+  if (s.kind === 'fire') { const f = qrun.aux.fire; return { x: s.x, z: s.z, label: `Larguer sur le feu (X)${f ? ` · feu ${Math.max(0, Math.round(f.hp / f.hp0 * 100))} %` : ''}` }; }
+  if (s.kind === 'airdrop') return { x: s.x, z: s.z, label: `${s.label} : larguer un colis (X) · ${qrun.crates} restant${qrun.crates > 1 ? 's' : ''}` };
+  if (s.kind === 'loop') return { x: st.pos.x, z: st.pos.z - 1, label: 'Faire une boucle complète (tirer à fond, plein gaz)', noDir: true };
+  if (s.kind === 'roll') return { x: st.pos.x, z: st.pos.z - 1, label: 'Faire un tonneau (roulis à fond)', noDir: true };
+  if (s.kind === 'glide') return { x: st.pos.x, z: st.pos.z - 1, label: `Planer le plus loin possible · ${((qrun.aux.dist || 0) / 1000).toFixed(2).replace('.', ',')} km`, noDir: true };
+  if (s.kind === 'precision') { const f = FIELD(s.field), p = fieldWorld(f, -f.len / 2 + 300, 0); return { x: p.x, z: p.z, label: `Toucher au repère (300 m après le seuil) et s'arrêter` }; }
   return null;
 }
 function updateObjective() {
@@ -2070,14 +2352,18 @@ function updateObjective() {
   let line;
   if (qrun.blocked) line = `<p class="bad">${qrun.blocked}</p>`;
   else if (qrun.failed) line = `<p class="bad">Échec : ${qrun.failed} R pour réessayer, Échap pour l'atelier.</p>`;
-  else if (qrun.done) line = '<p class="ok">Quête terminée !</p>';
+  else if (qrun.done) line = qrun.result || '<p class="ok">Terminé !</p>';
   else {
     const tg = questTarget(), d = tg && !tg.noDir ? Math.hypot(tg.x - st.pos.x, tg.z - st.pos.z) : null;
     line = `<p>${tg ? tg.label : ''}${d !== null ? ` · ${d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'}` : ''}</p>`;
     if (q.time) line += `<p class="${q.time - qrun.t < 60 ? 'bad' : ''}">Temps restant ${mmss(Math.max(0, q.time - qrun.t))}</p>`;
+    else if (qrun.src === 'challenge' && q.scoring === 'time') line += `<p>Chrono ${mmss(qrun.t)}${q.medals ? ` · or < ${mmss(q.medals[2])}` : ''}</p>`;
+    if (q.race && rival.active) line += `<p class="${rival.idx > qrun.idx ? 'bad' : 'ok'}">${rival.name} : anneau ${Math.min(rival.idx + 1, qrun.steps.length)} / ${qrun.steps.length}</p>`;
+    if (q.fragile) line += `<p class="${st.gS > q.fragile.g * 0.85 ? 'bad' : 'muted'}">Facteur de charge ${st.gS.toFixed(1)} g (max ${q.fragile.g})</p>`;
+    if (q.passengers) line += `<p class="${qrun.aux.comfort < 0.75 ? 'bad' : 'muted'}">Confort des passagers ${Math.round(qrun.aux.comfort * 100)} %</p>`;
     if (st.cargo) line += `<p class="muted">À bord : ${Math.round(st.cargo)} kg de ${q.cargoName}</p>`;
   }
-  el.innerHTML = `<span class="label">${CAST[q.giver].name}</span><b>${q.title}</b>${line}`;
+  el.innerHTML = `<span class="label">${q.giverName || CAST[q.giver].name}</span><b>${q.title}</b>${line}`;
 }
 
 /* ---------- cargaison : masse reelle ajoutee au centre de l'avion ---------- */
@@ -2137,6 +2423,14 @@ function buildQuestMarkers() {
         const b = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 600, 24, 1, true), beaconMat);
         b.position.set(f.x, f.H + 300, f.z); b.userData = { step: i, field: id }; questGroup.add(b);
       }
+    } else if (['fire', 'airdrop', 'under', 'scoop', 'precision'].includes(s.kind)) {
+      let p = s;
+      if (s.kind === 'under') p = VIADUCT; else if (s.kind === 'scoop') p = LAKE;
+      else if (s.kind === 'precision') { const f = FIELD(s.field); p = fieldWorld(f, -f.len / 2 + 300, 0); }
+      const R = s.kind === 'airdrop' ? s.r * 0.5 : s.kind === 'fire' ? 40 : 18;
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 600, 24, 1, true), beaconMat);
+      b.position.set(p.x, Math.max(terrainH(p.x, p.z), 0) + 300, p.z); b.userData.step = i; questGroup.add(b);
+      if (s.kind === 'fire') buildFireVisual(s, i);
     }
   });
   refreshQuestMarkers();
@@ -2194,7 +2488,7 @@ function buildMinimapBase() {
   g.fillStyle = '#efe6d6';
   for (const o of OBSTACLES) g.fillRect(px(o.c.x) - 0.6, px(o.c.z) - 0.6, 1.4, 1.4);
   g.lineCap = 'butt';
-  for (const f of AIRFIELDS) {
+  for (const f of AIRFIELDS) { if (f.secret) continue;
     const a = fieldWorld(f, -f.len / 2, 0), b2 = fieldWorld(f, f.len / 2, 0);
     g.strokeStyle = f.surface === 'grass' ? '#a7c97a' : '#2c2e31'; g.lineWidth = Math.max(1.6, f.wid / DX * 2.2);
     g.beginPath(); g.moveTo(px(a.x), px(a.z)); g.lineTo(px(b2.x), px(b2.z)); g.stroke();
@@ -2221,7 +2515,7 @@ function drawMinimap() {
   // aerodromes
   g.font = `600 ${11 * dpr}px "Barlow Condensed", sans-serif`; g.textAlign = 'center';
   const nf = nearestField(st.pos.x, st.pos.z).f;
-  for (const f of AIRFIELDS) {
+  for (const f of knownFields()) {
     const [mx, my] = toMap(f.x, f.z);
     if (mx < -40 || my < -20 || mx > S + 40 || my > S + 20) continue;
     g.fillStyle = f === nf ? '#8fd0ff' : '#ffffff';
@@ -2256,14 +2550,20 @@ function drawMinimap() {
 }
 function nearestField(x, z) {
   let best = null, bd = Infinity;
-  for (const f of AIRFIELDS) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; best = f; } }
+  for (const f of knownFields()) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; best = f; } }
   return { f: best, d: bd };
 }
 let hudT = 0;
 function updateHUD(dt) {
   hudT += dt; if (hudT < 0.08) return; hudT = 0;
-  const v = st.vel.length();
-  $('h-speed').textContent = Math.round(v * 3.6);
+  const v = st.vel.length(), ias = st.airspeed !== undefined ? st.airspeed : v;
+  $('h-speed').textContent = Math.round(ias * 3.6);
+  const W0 = st.windRaw || st.wind, wv = W0 ? Math.hypot(W0.x, W0.z) : 0;
+  $('h-wind').textContent = wv > 0.5 ? `vent ${String(Math.round(((Math.atan2(-W0.x, W0.z) * 180 / Math.PI) + 360) % 360)).padStart(3, '0')}° ${Math.round(wv * 3.6)} km/h${Math.abs(st.wind.y) > 0.7 ? ` · ${st.wind.y > 0 ? 'ascendance' : 'descendance'} ${st.wind.y > 0 ? '+' : ''}${st.wind.y.toFixed(1)} m/s` : ''}` : 'vent calme';
+  for (const id of ['row-batt', 'row-batt-b', 'h-batt-t']) $(id).hidden = !st.battMax;
+  for (const id of ['row-water', 'row-water-b', 'h-water-t']) $(id).hidden = !st.waterCap;
+  if (st.battMax) { const br = infiniteFuel() ? 1 : st.batt / st.battMax; $('h-batt').style.width = `${Math.round(br * 100)}%`; $('h-batt').classList.toggle('low', br < 0.15); $('h-batt-t').textContent = infiniteFuel() ? '∞' : `${st.batt.toFixed(1)} kWh${st.kw > 1 ? ` · ${Math.max(0, Math.round(st.batt / st.kw * 60))} min` : ''}`; }
+  if (st.waterCap) { $('h-water').style.width = `${Math.round(st.water / st.waterCap * 100)}%`; $('h-water-t').textContent = `${Math.round(st.water)} kg`; }
   $('h-alt').textContent = Math.round(st.pos.y);
   $('h-agl').textContent = Math.max(0, Math.round(st.pos.y - Math.max(0, terrainH(st.pos.x, st.pos.z)) - 1));
   $('h-vs').textContent = st.vel.y.toFixed(1);
@@ -2292,15 +2592,1200 @@ function updateHUD(dt) {
   if (st.onWater) flags.push('<span class="flag ground">Sur l\'eau</span>');
   if (st.chute && st.chute.state === 'open') flags.push('<span class="flag brake">Parachute · P pour larguer</span>');
   if (st.lost.length && !st.crashed) flags.push(`<span class="flag stall">Perdu : ${[...new Set(st.lost)].join(', ')}</span>`);
+  if (st.hasRetract) {
+    const agl = st.pos.y - Math.max(0, terrainH(st.pos.x, st.pos.z));
+    if (st.gearT > 0.5 && agl < 120 && ias < 45 && !st.onGround) flags.push('<span class="flag stall blink">Train rentré · G</span>');
+    else if (st.gearT > 0.02 && st.gearT < 0.98) flags.push('<span class="flag ground">Train en mouvement</span>');
+    else if (st.gearT >= 0.98) flags.push('<span class="flag ground">Train rentré</span>');
+  }
+  if (st.abT > 0.05) flags.push('<span class="flag brake">Aérofreins</span>');
+  if (st.smokeOn) flags.push('<span class="flag ground">Fumée</span>');
+  if (st.scooping) flags.push('<span class="flag brake">Écopage</span>');
+  if (st.dropping) flags.push('<span class="flag brake">Largage</span>');
+  if (st.battMax && st.batt <= 0 && !infiniteFuel()) flags.push('<span class="flag stall">Batterie vide</span>');
+  if (runEngineLocked()) flags.push('<span class="flag ground">Moteur coupé (défi)</span>');
   $('flags').innerHTML = flags.join('');
   updateObjective();
+}
+
+/* ============================== MONDE VIVANT ==============================
+   Heure du jour, meteo (vent, rafales, thermiques, brouillard, pluie), nuages, etoiles, balisage de nuit,
+   et le decor ajoute : viaduc du lac, ruines de Castel-Roc, refuge de l'Aigle, montgolfieres, oiseaux, trafic. */
+const ENV = { hourMode: 'cycle', hour: 9, weather: 'fair', forceHour: null, t: 0, envElev: 999, night: 0, dayK: 1 };
+const WEATHER = {
+  calm:  { name: 'Calme', wind: 0, gust: 0, dir: 220, thermals: 0, fog: 0.00007, overcast: 0 },
+  fair:  { name: 'Beau temps', wind: 4, gust: 1.2, dir: 240, thermals: 1, fog: 0.00007, overcast: 0 },
+  windy: { name: 'Venteux', wind: 11, gust: 5.5, dir: 280, thermals: 0.4, fog: 0.00009, overcast: 0.25 },
+  fog:   { name: 'Brouillard', wind: 1.5, gust: 0.5, dir: 200, thermals: 0, fog: 0.00062, overcast: 0.55 },
+  rain:  { name: 'Pluie', wind: 7, gust: 3, dir: 250, thermals: 0, fog: 0.00026, overcast: 0.9, rain: true },
+};
+const wx = () => WEATHER[ENV.weather] || WEATHER.fair;
+const curHour = () => (ENV.forceHour !== null ? ENV.forceHour : ENV.hourMode === 'cycle' ? ENV.hour : +ENV.hourMode);
+function sunAngles(h) { return { elev: 60 * Math.sin(2 * Math.PI * (h - 6.6) / 24), az: 180 + (h - 12.6) * 15 }; }
+function nightFactor() { return 1 - smooth(-7, 5, sunAngles(curHour()).elev); }
+const DAY_FOG = FOG.clone(), NIGHT_FOG = new THREE.Color(0x0a121c), DUSK_FOG = new THREE.Color(0xc79a7a), GREY_FOG = new THREE.Color(0x8c959c);
+const hemi = scene.children.find((o) => o.isHemisphereLight);
+const _pm = new THREE.PMREMGenerator(renderer);
+let envSky = null, envTex = null;
+function refreshEnvMap() {
+  if (!envSky) { envSky = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(500); envSky.add(s2); envSky.userData.sky = s2; }
+  const u2 = envSky.userData.sky.material.uniforms;
+  Object.keys(su).forEach((k) => { if (u2[k]) u2[k].value = su[k].value; });
+  const old = envTex; envTex = _pm.fromScene(envSky, 0, 0.1, 1000).texture; scene.environment = envTex; if (old) old.dispose();
+}
+function updateLighting() {
+  const h = curHour(), { elev, az } = sunAngles(h), w = wx();
+  const night = 1 - smooth(-7, 5, elev), day = smooth(-2, 14, elev), dusk = smooth(0, 6, elev) * (1 - smooth(8, 22, elev));
+  ENV.night = night; ENV.dayK = day;
+  sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - Math.max(elev, -12)), THREE.MathUtils.degToRad(az));
+  su.sunPosition.value.copy(sunDir);
+  su.turbidity.value = 5.5 + w.overcast * 12; su.rayleigh.value = 1.4 + w.overcast * 1.2 - night * 0.8;
+  const lightDir = elev > 3 ? sunDir : _t1.setFromSphericalCoords(1, THREE.MathUtils.degToRad(40), THREE.MathUtils.degToRad(az + 180)); // lune
+  if (elev <= 3) sunDir.copy(lightDir);
+  sun.intensity = elev > 3 ? 2.6 * day * (1 - 0.7 * w.overcast) : 0.25 * night;
+  sun.color.setRGB(1, lerp(0.62, 0.95, smooth(2, 25, elev)), lerp(0.42, 0.86, smooth(2, 25, elev)));
+  if (elev <= 3) sun.color.setRGB(0.55, 0.65, 0.95);
+  sun.castShadow = elev > 3 || night > 0.9;
+  hemi.intensity = 0.1 + 0.45 * day * (1 - 0.3 * w.overcast) + 0.08 * night;
+  hemi.color.setRGB(lerp(0.3, 0.75, day), lerp(0.36, 0.85, day), lerp(0.55, 1, day));
+  const fc = scene.fog.color.copy(DAY_FOG).lerp(GREY_FOG, w.overcast).lerp(DUSK_FOG, dusk * 0.55 * (1 - w.overcast)).lerp(NIGHT_FOG, night);
+  scene.fog.density = w.fog * (1 + night * 0.4);
+  renderer.toneMappingExposure = lerp(0.55, 0.42, night) * (1 - 0.15 * w.overcast);
+  sky.visible = true; sky.material.uniforms.mieCoefficient.value = 0.004 + w.overcast * 0.02;
+  if (cloudDeck) { cloudDeck.visible = w.overcast > 0.4; cloudDeck.material.color.copy(fc).multiplyScalar(lerp(1.15, 0.5, night)); cloudDeck.material.opacity = 0.35 + 0.5 * w.overcast; }
+  if (stars) stars.material.opacity = night * (1 - w.overcast);
+  if (Math.abs(elev - ENV.envElev) > 3) { ENV.envElev = elev; refreshEnvMap(); }
+  for (const m of nightMats) m.opacity = smooth(0.25, 0.75, night);
+  for (const c of cumulus) c.visible = w.thermals > 0;
+  if (cloudMat) cloudMat.color.setScalar(lerp(1, 0.14, night) * (1 - 0.15 * dusk)).lerp(DUSK_FOG, dusk * 0.3);
+  shadowDirty = true;
+}
+
+/* ---------- vent : direction et force + rafales + thermiques sous les cumulus + ascendance de pente ---------- */
+const THERMALS = [];
+const _wn = new THREE.Vector3();
+function windAt(P, out) {
+  const w = wx(), t = ENV.t;
+  const gh = Math.max(terrainH(P.x, P.z), 0), agl = Math.max(0, P.y - gh);
+  const dir = (w.dir + 25 * Math.sin(t / 240)) * Math.PI / 180;
+  const prof = Math.pow(clamp((agl + 2) / 120, 0.02, 1), 0.45) * (1 + clamp(P.y / 3000, 0, 1) * 0.7);   // couche limite : peu de vent au ras du sol
+  let spd = w.wind * prof;
+  if (w.gust) spd += w.gust * prof * (0.6 * simplex(t * 0.35 + P.x * 0.0015, P.z * 0.0015) + 0.4 * simplex(t * 1.3, P.y * 0.01 + 3.1));
+  // le vent souffle DE la direction annoncee (meteo) : vecteur oppose
+  out.set(-Math.sin(dir) * spd, 0, Math.cos(dir) * spd);
+  // ascendance de pente : l'air qui remonte un versant au vent
+  if (agl < 400 && spd > 1) {
+    const e = 40, dhx = (terrainH(P.x + e, P.z) - terrainH(P.x - e, P.z)) / (2 * e), dhz = (terrainH(P.x, P.z + e) - terrainH(P.x, P.z - e)) / (2 * e);
+    out.y += clamp(out.x * dhx + out.z * dhz, -4, 6) * (1 - agl / 400);
+  }
+  // thermiques (beau temps) : colonnes d'air chaud sous chaque cumulus, entourees d'un peu de descendance
+  if (w.thermals) {
+    for (const th of THERMALS) {
+      const d = Math.hypot(P.x - th.x, P.z - th.z);
+      if (d > th.r * 1.8 || P.y > th.base) continue;
+      const k = d < th.r ? 1 - (d / th.r) ** 2 : -0.25 * (1 - (d - th.r) / (th.r * 0.8));
+      out.y += th.s * w.thermals * k * smooth(10, 160, agl) * (1 - smooth(th.base - 150, th.base, P.y)) * (0.75 + 0.25 * Math.sin(t / 50 + th.ph));
+    }
+  }
+  if (w.gust) out.y += w.gust * 0.3 * simplex(t * 0.9 + 7.7, P.x * 0.003 + P.z * 0.003) * prof;
+  return out;
+}
+const _av = new THREE.Vector3();
+function airVel(P, out) { pointVel(P, out); if (st.wind) out.sub(st.wind); return out; }
+function onSnow(x, z, y) {
+  const f = inAirfield(x, z, 0);
+  if (f) return f.surface === 'snow';
+  return y > 1150 && terrainNormal(x, z).y > 0.8;
+}
+function cdaOf(rec) {
+  const d = rec.d;
+  if (d.kind === 'airbrake') return d.cda + d.cdaOpen * st.abT;
+  if (d.retract) return lerp(d.cda, 0.004, st.gearT);
+  return d.cda;
+}
+
+/* ---------- ciel : cumulus, couche nuageuse, etoiles, pluie ---------- */
+let cloudTex = null, cloudDeck = null, stars = null, rain = null, cloudMat = null;
+const cumulus = [], nightMats = [];
+function cloudTexture() {
+  if (cloudTex) return cloudTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 14; i++) {
+    const x = 34 + Math.random() * 60, y = 40 + Math.random() * 50, r = 18 + Math.random() * 26;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  }
+  cloudTex = new THREE.CanvasTexture(c); cloudTex.colorSpace = THREE.SRGBColorSpace; return cloudTex;
+}
+function buildSky() {
+  const R = mulberry32(4242);
+  for (let i = 0; i < 34; i++) {
+    const a = R() * Math.PI * 2, d = 600 + Math.sqrt(R()) * 5000, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const base = 1350 + R() * 450, grp = new THREE.Group(), n = 6 + Math.floor(R() * 6), size = 140 + R() * 160;
+    for (let k = 0; k < n; k++) {
+      const sp = new THREE.Sprite(cloudMat || (cloudMat = new THREE.SpriteMaterial({ map: cloudTexture(), transparent: true, depthWrite: false, opacity: 0.92, color: 0xffffff })));
+      sp.position.set((R() - 0.5) * size * 1.6, R() * size * 0.5, (R() - 0.5) * size * 1.6); const s = size * (0.7 + R() * 0.7); sp.scale.set(s, s * 0.75, 1);
+      grp.add(sp);
+    }
+    grp.position.set(x, base + size * 0.3, z); scene.add(grp); cumulus.push(grp);
+    THERMALS.push({ x, z, base, r: 160 + R() * 160, s: 2.2 + R() * 2.4, ph: R() * 10, grp });
+  }
+  // couche grise (brouillard, pluie)
+  cloudDeck = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9aa3aa, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  cloudDeck.position.y = 1500; cloudDeck.visible = false; scene.add(cloudDeck);
+  // etoiles
+  const N = 1800, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const v = new THREE.Vector3(R() * 2 - 1, R() * 0.95 + 0.05, R() * 2 - 1).normalize().multiplyScalar(18000); pos.set([v.x, v.y, v.z], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  stars.frustumCulled = false; scene.add(stars);
+  // pluie : traits autour de la camera
+  const RN = 1400, rp = new Float32Array(RN * 6);
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+  rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xaab8c4, transparent: true, opacity: 0.45 }));
+  rain.frustumCulled = false; rain.visible = false; rain.userData.seeds = Array.from({ length: RN }, () => [R(), R(), R()]); scene.add(rain);
+}
+function updateSky(dt) {
+  stars.position.copy(camera.position);
+  cloudDeck.position.x = camera.position.x; cloudDeck.position.z = camera.position.z;
+  const w = wx();
+  for (const th of THERMALS) { th.grp.position.x = th.x + Math.sin(ENV.t / 400 + th.ph) * 60; }
+  rain.visible = !!w.rain && camera.position.y < 1500;
+  if (rain.visible) {
+    const p = rain.geometry.attributes.position, c = camera.position, S = 70, H = 60;
+    rain.userData.seeds.forEach(([a, b, k], i) => {
+      const y = c.y + H / 2 - ((ENV.t * 14 + k * H) % H), x = c.x + (a - 0.5) * S, z = c.z + (b - 0.5) * S;
+      const wx2 = (st.wind ? st.wind.x : 0) * 0.08, wz2 = (st.wind ? st.wind.z : 0) * 0.08;
+      p.setXYZ(i * 2, x, y, z); p.setXYZ(i * 2 + 1, x - wx2, y - 1.4, z - wz2);
+    });
+    p.needsUpdate = true;
+  }
+}
+
+/* ---------- lumieres de nuit : balisage des pistes, fenetres des villages ---------- */
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); return t;
+}
+function addLightPoints(list, color, size) {
+  if (!list.length) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(list.flat()), 3));
+  const m = new THREE.PointsMaterial({ map: glowTexture(), color, size, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); nightMats.push(m); return pts;
+}
+function buildNightLights() {
+  const edge = [], thr = [], end = [], win = [];
+  for (const f of AIRFIELDS) {
+    const hAt = (u) => f.H + (f.slope || 0) * u + 0.6;
+    for (let u = -f.len / 2; u <= f.len / 2; u += 60) for (const v of [-f.wid / 2 - 1.5, f.wid / 2 + 1.5]) { const p = fieldWorld(f, u, v); edge.push([p.x, hAt(u), p.z]); }
+    for (let v = -f.wid / 2; v <= f.wid / 2; v += 3) {
+      const a = fieldWorld(f, -f.len / 2 - 2, v), b = fieldWorld(f, f.len / 2 + 2, v);
+      thr.push([a.x, hAt(-f.len / 2), a.z]); end.push([b.x, hAt(f.len / 2), b.z]);
+    }
+  }
+  for (const o of OBSTACLES) if (o.h.y > 2.5 && o.h.y < 9 && rnd() < 0.8) {
+    const n = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) win.push([o.c.x + (rnd() - 0.5) * o.h.x * 2.1, o.c.y - o.h.y * 0.3 + rnd() * o.h.y, o.c.z + (rnd() - 0.5) * o.h.z * 2.1]);
+  }
+  addLightPoints(edge, 0xfff2c8, 5); addLightPoints(thr, 0x6dff8a, 5); addLightPoints(end, 0xff4a3a, 5); addLightPoints(win, 0xffc066, 6);
+}
+
+/* ---------- decor ajoute ---------- */
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.95 });
+const concreteMat = new THREE.MeshStandardMaterial({ color: 0xb9b6ae, roughness: 0.85 });
+function solid(geo, mat, x, y, z, ry = 0, obstacle = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true;
+  scene.add(m); if (obstacle) addObstacle(m); return m;
+}
+function buildViaduct() {
+  const V = VIADUCT, a = V.ang * Math.PI / 180, dx = Math.cos(a), dz = Math.sin(a), ry = -a;
+  // le tablier s'arrete la ou chaque rive atteint sa hauteur (+ 15 m d'ancrage dans la roche)
+  const reach = (s) => { for (let t = 20; t < 900; t += 5) if (terrainH(V.x + dx * t * s, V.z + dz * t * s) >= V.deck + 1) return t + 15; return 400; };
+  const tp = reach(1), tn = reach(-1); V.len = tp + tn; V.off = (tp - tn) / 2;
+  const cx = V.x + dx * V.off, cz = V.z + dz * V.off;
+  solid(new THREE.BoxGeometry(V.len, 3, 11), concreteMat, cx, V.deck + 1.5, cz, ry);
+  for (const s of [-1, 1]) solid(new THREE.BoxGeometry(V.len, 1.1, 0.35), concreteMat, cx - dz * s * 5.3, V.deck + 3.55, cz + dx * s * 5.3, ry, false);
+  for (let t = -V.len / 2 + 30; t <= V.len / 2 - 30; t += 76) {
+    const x = cx + dx * t, z = cz + dz * t, g = terrainH(x, z), top = V.deck, h = top - g;
+    if (h < 3) continue;
+    solid(new THREE.BoxGeometry(7, h, 9), concreteMat, x, g + h / 2, z, ry);
+  }
+}
+function underViaduct(p) {
+  const V = VIADUCT, a = V.ang * Math.PI / 180, dx = Math.cos(a), dz = Math.sin(a);
+  const rx = p.x - (V.x + dx * V.off), rz = p.z - (V.z + dz * V.off);
+  const along = rx * dx + rz * dz, across = -rx * dz + rz * dx;
+  return Math.abs(along) < V.len / 2 - 20 && Math.abs(across) < 7 && p.y > 0.5 && p.y < V.deck - 1;
+}
+function buildRuins() {
+  const g0 = terrainH(RUINS.x, RUINS.z);
+  const tw = [[-22, -18, 22], [24, -16, 16], [20, 22, 12], [-18, 20, 26]];
+  for (const [ox, oz, h] of tw) solid(new THREE.CylinderGeometry(4.2, 4.8, h, 10), stoneMat, RUINS.x + ox, terrainH(RUINS.x + ox, RUINS.z + oz) + h / 2 - 1, RUINS.z + oz);
+  const walls = [[-22, -18, 24, -16, 8], [24, -16, 20, 22, 6], [-18, 20, -22, -18, 10]];
+  for (const [x1, z1, x2, z2, h] of walls) {
+    const len = Math.hypot(x2 - x1, z2 - z1), mx = RUINS.x + (x1 + x2) / 2, mz = RUINS.z + (z1 + z2) / 2;
+    solid(new THREE.BoxGeometry(len * 0.8, h, 1.6), stoneMat, mx, terrainH(mx, mz) + h / 2 - 1, mz, -Math.atan2(z2 - z1, x2 - x1));
+  }
+  solid(new THREE.BoxGeometry(9, 15, 9), stoneMat, RUINS.x, g0 + 6.5, RUINS.z, 0.3);          // donjon
+}
+function buildRefuge(models) {
+  const g = terrainH(REFUGE.x, REFUGE.z);
+  const o = models.houseA.clone(true); o.position.set(REFUGE.x, g - 0.3, REFUGE.z); o.rotation.y = 0.6; o.scale.setScalar(0.7);
+  scene.add(o); addObstacle(o);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 9, 8), concreteMat); pole.position.set(REFUGE.x + 9, g + 4.5, REFUGE.z + 4); scene.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), new THREE.MeshStandardMaterial({ color: 0xe8571c, side: THREE.DoubleSide })); flag.position.set(REFUGE.x + 10.2, g + 8.2, REFUGE.z + 4); scene.add(flag);
+  // cercle de largage peint dans la neige / l'herbe
+  const ring = new THREE.Mesh(new THREE.RingGeometry(26, 30, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8571c, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -4 }));
+  ring.position.set(REFUGE.x + 30, terrainH(REFUGE.x + 30, REFUGE.z - 20) + 0.5, REFUGE.z - 20); scene.add(ring);
+}
+
+/* ---------- montgolfieres ---------- */
+const balloons = [];
+function buildBalloons() {
+  const cols = [['#e8571c', '#ffd23e'], ['#2b6fd6', '#f4f1ea'], ['#5fd38d', '#1f3d2a']];
+  cols.forEach(([a, b], i) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d');
+    for (let k = 0; k < 12; k++) { g.fillStyle = k % 2 ? a : b; g.fillRect(k * 256 / 12, 0, 256 / 12 + 1, 32); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const grp = new THREE.Group();
+    const env = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+    env.scale.set(1, 1.2, 1); env.position.y = 14; env.castShadow = true; grp.add(env);
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 2), new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.9 })); grp.add(basket);
+    const lines = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 1, 4.5, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x222222, wireframe: true })); lines.position.y = 3; grp.add(lines);
+    scene.add(grp); balloons.push({ grp, ph: i * 2.1, r: 260 + i * 120, y: 280 + i * 90 });
+  });
+}
+function updateBalloons() {
+  for (const b of balloons) {
+    const a = ENV.t * 0.006 + b.ph;
+    b.grp.position.set(LAKE.x + Math.cos(a) * b.r, b.y + Math.sin(ENV.t * 0.05 + b.ph) * 25, LAKE.z + Math.sin(a) * b.r);
+    b.grp.rotation.y = ENV.t * 0.02 + b.ph;
+  }
+}
+
+/* ---------- oiseaux : petits vols en V qui tournent au-dessus des cretes ---------- */
+let birds = null; const FLOCKS = [];
+function buildBirds() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -0.3, -1.1, 0.25, 0.3, 0, 0, 0.3, 0, 0, -0.3, 0, 0, 0.3, 1.1, 0.25, 0.3]), 3));
+  g.computeVertexNormals();
+  birds = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x1b1b1b, side: THREE.DoubleSide }), 48);
+  birds.frustumCulled = false; scene.add(birds);
+  const spots = [[RUINS.x, RUINS.z], [REFUGE.x, REFUGE.z], [LAKE.x, LAKE.z], [600, -900]];
+  spots.forEach(([x, z], i) => FLOCKS.push({ x, z, y: Math.max(terrainH(x, z), 0) + 90 + i * 30, r: 120 + i * 30, ph: i * 1.7, n: 12 }));
+}
+const _bm = new THREE.Object3D();
+function updateBirds() {
+  let k = 0;
+  for (const f of FLOCKS) for (let i = 0; i < f.n; i++) {
+    const a = ENV.t * 0.25 + f.ph + i * 0.09, rr = f.r + Math.sin(i * 3.1) * 14;
+    _bm.position.set(f.x + Math.cos(a) * rr, f.y + Math.sin(i * 1.7 + ENV.t * 0.4) * 6, f.z + Math.sin(a) * rr);
+    _bm.rotation.set(0, -a, 0.35);
+    const flap = 0.4 + 0.6 * Math.abs(Math.sin(ENV.t * 9 + i)); _bm.scale.set(1.3, flap * 1.3, 1.3);
+    _bm.updateMatrix(); birds.setMatrixAt(k++, _bm.matrix);
+  }
+  birds.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- avions decoratifs (trafic, rival) : memes pieces que le joueur, peinture a part ---------- */
+function buildAIPlane(paint, accent, designFn) {
+  const saved = design; designFn();
+  const pm = new THREE.MeshStandardMaterial({ color: paint, metalness: 0.35, roughness: 0.35 });
+  const am = new THREE.MeshStandardMaterial({ color: accent, metalness: 0.25, roughness: 0.35 });
+  const grp = new THREE.Group(), spin = [];
+  const com = new THREE.Vector3(); design.forEach((p) => com.add(p.pos)); com.divideScalar(design.length);
+  for (const p of design) {
+    const o = makePartObject(p); o.position.sub(com);
+    o.traverse((n) => { if (n.isMesh) { if (n.material === MAT.paint) n.material = pm; else if (n.material === MAT.accent) n.material = am; n.castShadow = false; } });
+    spin.push(...o.userData.spinners); grp.add(o);
+  }
+  design = saved;
+  scene.add(grp); grp.userData.spin = spin; return grp;
+}
+const traffic = [];
+function buildTraffic() {
+  const defs = [['main', 0xf2f2ee, 0x2b6fd6, 950, 300, 52], ['valmont', 0xffd23e, 0x1d1d1d, 700, 250, 48], ['belvedere', 0x5fd38d, 0xf4f1ea, 800, 320, 46]];
+  for (const [fid, pc, ac, r, agl, v] of defs) {
+    const f = FIELD(fid), g = buildAIPlane(pc, ac, () => planCigale());
+    g.scale.setScalar(1);
+    traffic.push({ g, f, r, y: f.H + agl, v, ph: rnd() * 6.28, dir: rnd() < 0.5 ? 1 : -1 });
+  }
+}
+const _q1 = new THREE.Quaternion(), _m1 = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+function orientAlong(obj, fwd, bank) {
+  _z.copy(fwd).normalize().negate();                // l'avion regarde vers -Z
+  _x.crossVectors(UP, _z).normalize(); _y.crossVectors(_z, _x);
+  _m1.makeBasis(_x, _y, _z); obj.quaternion.setFromRotationMatrix(_m1);
+  obj.rotateZ(bank);
+}
+function updateTraffic(dt) {
+  for (const t of traffic) {
+    t.ph += t.dir * t.v / t.r * dt;
+    // circuit en hippodrome : cercle etire dans l'axe de la piste
+    const ca = Math.cos(t.ph), sa = Math.sin(t.ph);
+    const p = fieldWorld(t.f, ca * t.r * 1.5, sa * t.r * 0.6 + t.r * 0.4);
+    const p2 = fieldWorld(t.f, Math.cos(t.ph + t.dir * 0.01) * t.r * 1.5, Math.sin(t.ph + t.dir * 0.01) * t.r * 0.6 + t.r * 0.4);
+    const y = Math.max(t.y, terrainH(p.x, p.z) + 150);
+    t.g.position.set(p.x, y, p.z);
+    orientAlong(t.g, _v.set(p2.x - p.x, 0, p2.z - p.z), -t.dir * 0.42);
+    for (const s of t.g.userData.spin) s.rotation.z += dt * 120;
+  }
+}
+/* ---------- le rival en course : suit les anneaux a vitesse fixe ---------- */
+const rival = { active: false, done: false, obj: null, path: [], len: 0, d: 0, idx: 0, speed: 60, name: 'Victor' };
+function ghostStart(steps, speed) {
+  ghostStop();
+  const pts = [new THREE.Vector3(BUILD_AT.x, BUILD_AT.y + 2, BUILD_AT.z)];
+  // decollage : il monte dans l'axe de la piste avant de virer vers le premier anneau
+  const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(BUILD_Q); fw.y = 0; fw.normalize();
+  pts.push(pts[0].clone().addScaledVector(fw, 500).setY(BUILD_AT.y + 60));
+  for (const s of steps) pts.push(new THREE.Vector3(s.x, s.y, s.z));
+  rival.path = pts; rival.cum = [0];
+  for (let i = 1; i < pts.length; i++) rival.cum.push(rival.cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  rival.len = rival.cum[rival.cum.length - 1]; rival.d = 0; rival.idx = 0; rival.speed = speed; rival.done = false; rival.active = true;
+  if (!rival.obj) rival.obj = buildAIPlane(0xd9271e, 0x151515, () => planFaucon2());
+  rival.obj.visible = true;
+}
+function ghostStop(hide = true) { rival.active = false; if (rival.obj && hide) rival.obj.visible = false; }
+function ghostUpdate(dt) {
+  if (!rival.active || rival.done) return;
+  const ramp = Math.min(1, qrun.t / 12);                   // accelere au decollage
+  rival.d += rival.speed * (0.35 + 0.65 * ramp) * dt;
+  if (rival.d >= rival.len) { rival.done = true; rival.d = rival.len; }
+  let i = 1; while (i < rival.cum.length - 1 && rival.cum[i] < rival.d) i++;
+  const a = rival.path[i - 1], b = rival.path[i], k = (rival.d - rival.cum[i - 1]) / Math.max(1, rival.cum[i] - rival.cum[i - 1]);
+  rival.idx = Math.max(0, i - 2);
+  const pos = a.clone().lerp(b, k);
+  const c = rival.path[Math.min(i + 1, rival.path.length - 1)];
+  const turn = new THREE.Vector3().subVectors(b, a).normalize().cross(new THREE.Vector3().subVectors(c, b).normalize()).y;
+  rival.obj.position.copy(pos);
+  orientAlong(rival.obj, _v.subVectors(b, a), clamp(-turn * 1.5, -0.8, 0.8) * smooth(0.6, 0.95, k));
+  for (const s of rival.obj.userData.spin) s.rotation.z += dt * 140;
+}
+
+/* ============================== EQUIPEMENTS EN VOL ============================== */
+function toggleGear() {
+  if (!st.hasRetract) { toast('Pas de train rentrant sur cet avion (pièce « Train rentrant »).', 'bad'); return; }
+  if (!st.gearUp && st.onGround) { toast('Impossible de rentrer le train au sol !', 'bad'); return; }
+  st.gearUp = !st.gearUp; toast(st.gearUp ? 'Train rentré' : 'Train sorti', '');
+  audio.click();
+}
+function toggleAirbrake() {
+  if (!st.abRecs.length) { toast('Pas d\'aérofreins sur cet avion.', 'bad'); return; }
+  st.abOn = !st.abOn; audio.click();
+}
+function toggleSmoke() {
+  if (!st.smokeRecs.length) { toast('Pas de fumigène sur cet avion (pièce « Fumigène »).', 'bad'); return; }
+  st.smokeOn = !st.smokeOn; audio.click();
+}
+function toggleLight() {
+  if (!st.lightRecs.length) { toast('Pas de phare sur cet avion (pièce « Phare d\'atterrissage »).', 'bad'); return; }
+  st.lightOn = !st.lightOn; audio.click();
+}
+// X : largue un colis sur une etape de largage, sinon ouvre / ferme les trappes de la soute a eau
+function dropAction() {
+  if (st.crashed) return;
+  const s = qrun && qrun.steps && !qrun.done && !qrun.failed ? qrun.steps[qrun.idx] : null;
+  if (s && s.kind === 'airdrop') {
+    if (qrun.crates <= 0) { toast('Plus de colis à bord.', 'bad'); return; }
+    qrun.crates--; dropCrate(s); return;
+  }
+  if (st.waterCap > 0) {
+    if (st.water <= 1) { toast('Soute vide : rasez le lac pour écoper.', 'bad'); return; }
+    st.dropping = !st.dropping; audio.click(); return;
+  }
+  toast('Rien à larguer.', '');
+}
+/* colis sous parachute : chute balistique puis voile, glisse avec le vent */
+const crates = [];
+let crateMat = null;
+function dropCrate(target) {
+  if (!crateMat) crateMat = [new THREE.MeshStandardMaterial({ color: 0x8a6a3d, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0xe8571c, roughness: 0.8, side: THREE.DoubleSide })];
+  const grp = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), crateMat[0]); box.castShadow = true; grp.add(box);
+  const can = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), crateMat[1]); can.position.y = 5; can.visible = false; grp.add(can);
+  const P = st.pos.clone().add(new THREE.Vector3(0, -1.5, 0));
+  grp.position.copy(P); scene.add(grp);
+  crates.push({ grp, can, p: P, v: st.vel.clone(), t: 0, target, landed: false });
+  removeCargo(); if (qrun && qrun.q.cargo && qrun.crates > 0) addCargo(qrun.q.cargo * qrun.crates / (qrun.q.crates || 1));
+  toast('Colis largué !', '');
+}
+function updateCrates(dt) {
+  for (let i = crates.length - 1; i >= 0; i--) {
+    const c = crates[i];
+    if (c.landed) { c.t += dt; if (c.t > 25) { scene.remove(c.grp); crates.splice(i, 1); } continue; }
+    c.t += dt;
+    const open = c.t > 1.2; c.can.visible = open;
+    const w = windAt(c.p, _wn), rel = _t1.copy(c.v).sub(w), k = open ? 0.9 : 0.02;
+    c.v.addScaledVector(rel, -k * rel.length() * dt * 0.12); c.v.y -= 9.81 * dt;
+    if (open) c.v.y = Math.max(c.v.y, -6.5);
+    c.p.addScaledVector(c.v, dt); c.grp.position.copy(c.p);
+    const g = Math.max(terrainH(c.p.x, c.p.z), 0);
+    if (c.p.y < g + 0.35) {
+      c.p.y = g + 0.35; c.grp.position.copy(c.p); c.landed = true; c.t = 0; c.can.visible = false;
+      const d = Math.hypot(c.p.x - c.target.x, c.p.z - c.target.z);
+      if (qrun && !qrun.done && !qrun.failed && qrun.steps[qrun.idx] === c.target) {
+        if (d <= c.target.r) { qrun.aux.dropHit = true; qrun.aux.dropDist = d; toast(`Colis reçu à ${Math.round(d)} m du refuge !`, 'ok'); }
+        else if (qrun.crates <= 0) questFail(`Dernier colis à ${Math.round(d)} m du refuge (il fallait moins de ${c.target.r} m).`);
+        else toast(`Raté : colis à ${Math.round(d)} m. Encore ${qrun.crates} colis, refaites un passage.`, 'bad');
+      }
+    }
+  }
+}
+/* fumee coloree et gerbes d'eau : sprites du systeme d'effets (fx.parts) */
+const smokeCol = new THREE.Color();
+let smokeAcc = 0;
+function emitSmoke(dt) {
+  if (!st.smokeOn || st.crashed) return;
+  smokeAcc += dt * 30;
+  smokeCol.set($('c-accent').value);
+  while (smokeAcc > 1) {
+    smokeAcc--;
+    for (const rec of st.smokeRecs) {
+      if (rec.broken) continue;
+      const P = toWorld(rec.r, new THREE.Vector3());
+      const sp = fxSprite(smokeTexture(), false, smokeCol.clone().lerp(new THREE.Color(1, 1, 1), Math.random() * 0.2));
+      fx.parts.push({ sp, p: P.addScaledVector(st.vel, -Math.random() * dt), v: new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.3, (Math.random() - 0.5) * 1.5).add(st.wind || _v.set(0, 0, 0)),
+        drag: 0.3, grav: -0.15, life: 9 + Math.random() * 3, age: 0, s0: 1.4, s1: 9, a0: 0.85, kind: 'smoke' });
+    }
+  }
+  while (fx.parts.length > 700) { const f = fx.parts.shift(); scene.remove(f.sp); f.sp.material.dispose(); }
+}
+function waterFx(P, v, n) {
+  for (let i = 0; i < n; i++) {
+    const sp = fxSprite(smokeTexture(), false, new THREE.Color(0.9, 0.95, 1));
+    fx.parts.push({ sp, p: P.clone(), v: v.clone().multiplyScalar(0.3).add(new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 4, (Math.random() - 0.5) * 4)),
+      drag: 1.2, grav: 9.81, life: 1 + Math.random(), age: 0, s0: 1, s1: 3.5, a0: 0.7, kind: 'spray' });
+  }
+}
+function emitWaterDrop() {
+  if (!st.dropping) return;
+  for (const rec of st.scoopRecs) {
+    if (rec.broken) continue;
+    const P = toWorld(_t2.set(rec.r.x, rec.r.y - rec.h.y, rec.r.z), new THREE.Vector3());
+    for (let i = 0; i < 3; i++) {
+      const sp = fxSprite(smokeTexture(), false, new THREE.Color(0.85, 0.92, 1));
+      fx.parts.push({ sp, p: P.clone(), v: st.vel.clone().multiplyScalar(0.85).add(new THREE.Vector3((Math.random() - 0.5) * 3, -2, (Math.random() - 0.5) * 3)),
+        drag: 0.5, grav: 9.81, life: 2.5 + Math.random(), age: 0, s0: 2, s1: 9, a0: 0.6, kind: 'spray' });
+    }
+  }
+}
+/* phare : un seul projecteur, accroche a la premiere piece « phare » */
+let spot = null;
+function updateSpot() {
+  const rec = st.lightRecs && st.lightRecs.find((r) => !r.broken);
+  const on = mode === 'fly' && st.lightOn && rec && !st.crashed;
+  if (!spot && on) { spot = new THREE.SpotLight(0xfff4dc, 0, 900, 0.32, 0.5, 1.2); spot.castShadow = false; scene.add(spot, spot.target); }
+  if (!spot) return;
+  spot.intensity = on ? 9000 : 0;
+  if (!on) return;
+  const P = toWorld(rec.r, spot.position);
+  const d = _t1.copy(FWD).applyQuaternion(st.q).addScaledVector(_t2.copy(UP).applyQuaternion(st.q), -0.12);
+  spot.target.position.copy(P).addScaledVector(d, 50);
+}
+
+/* feu de foret (quete et contrats) : flammes et fumee qui grossissent */
+function buildFireVisual(s, i) {
+  const base = new THREE.Vector3(s.x, Math.max(terrainH(s.x, s.z), 0), s.z);
+  for (let k = 0; k < 40; k++) {
+    const fire = k < 22;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fire ? fireTexture() : smokeTexture(), transparent: true, depthWrite: false,
+      blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, color: fire ? 0xffffff : 0x2a2a2a }));
+    const off = new THREE.Vector3((rnd() - 0.5) * s.r * 1.1, 0, (rnd() - 0.5) * s.r * 1.1);
+    off.y = Math.max(terrainH(base.x + off.x, base.z + off.z), 0) - base.y;
+    sp.userData = { fireFx: true, fire, k, base: base.clone().add(off), step: i };
+    questGroup.add(sp);
+  }
+  fireK = 1;
+}
+let fireK = 1;
+function fireScale(k) { fireK = clamp(k, 0, 1.6); }
+function animateFire(t) {
+  for (const m of questGroup.children) {
+    if (!m.userData.fireFx) continue;
+    const { k, fire, base } = m.userData;
+    if (fire) {
+      const life = (t * 0.9 + k * 0.137) % 1, s = (6 + 10 * (1 - life)) * (0.4 + 0.8 * fireK);
+      m.position.set(base.x, base.y + life * 14 * (0.5 + fireK), base.z); m.scale.set(s, s * 1.3, 1);
+      m.material.opacity = fireK > 0.02 ? (1 - life) * 0.9 : 0; m.material.color.setHSL(0.05 + 0.05 * (1 - life), 1, 0.55);
+    } else {
+      const life = (t * 0.08 + k * 0.061) % 1, s = (20 + 90 * life) * (0.3 + 0.7 * fireK);
+      m.position.set(base.x + life * 60, base.y + 20 + life * 380 * (0.3 + 0.7 * fireK), base.z + life * 25); m.scale.set(s, s, 1);
+      m.material.opacity = 0.7 * (1 - life) * Math.min(1, fireK * 3);
+    }
+  }
+}
+
+/* ============================== CAMERAS ET MODE PHOTO ============================== */
+let camMode = 'chase';
+const CAM_NAMES = { chase: 'Caméra poursuite', cockpit: 'Vue cockpit', cine: 'Caméra cinéma' };
+function cycleCamera() {
+  camMode = camMode === 'chase' ? 'cockpit' : camMode === 'cockpit' ? 'cine' : 'chase';
+  chase.yaw = 0; chase.pitch = camMode === 'chase' ? 0.16 : 0; cine.at = null;
+  camera.fov = 55; camera.updateProjectionMatrix();
+  toast(CAM_NAMES[camMode], '');
+}
+const cine = { at: null };
+function updateCamera(dt, snap) {
+  const rec = st.parts && st.parts.find((r) => r.p.type === 'cockpit' && !r.broken);
+  if (camMode === 'cockpit' && rec && !st.crashed) {
+    const P = toWorld(_t1.set(rec.r.x, rec.r.y + 0.8, rec.r.z - 0.25), new THREE.Vector3());
+    camera.position.copy(P);
+    camera.quaternion.copy(craft.quaternion).multiply(_q1.setFromEuler(new THREE.Euler(-chase.pitch, chase.yaw, 0, 'YXZ')));
+    if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); }
+    return;
+  }
+  if (camMode === 'cine' && !st.crashed) {
+    const P = craft.position;
+    if (!cine.at || cine.at.distanceTo(P) > 650) {
+      const v = st.vel.lengthSq() > 4 ? st.vel.clone().setY(0).normalize() : _t1.copy(FWD).applyQuaternion(st.q).setY(0).normalize();
+      const side = new THREE.Vector3(-v.z, 0, v.x).multiplyScalar((Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 50));
+      cine.at = P.clone().addScaledVector(v, 280 + Math.random() * 120).add(side);
+      cine.at.y = Math.max(cine.at.y + (Math.random() - 0.3) * 40, Math.max(terrainH(cine.at.x, cine.at.z), 0) + 6);
+    }
+    camera.position.copy(cine.at); camera.lookAt(P);
+    const d = cine.at.distanceTo(P), fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(16 / d)), 6, 55);
+    camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+    return;
+  }
+  if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); }
+  updateChase(dt, snap);
+}
+const photo = { on: false, saved: null };
+function togglePhoto() {
+  photo.on = !photo.on;
+  document.body.classList.toggle('photo-mode', photo.on);
+  $('photo-hint').hidden = !photo.on;
+  if (photo.on) {
+    photo.saved = { maxPolar: orbit.maxPolarAngle, maxD: orbit.maxDistance, minD: orbit.minDistance };
+    orbit.enabled = true; orbit.maxPolarAngle = Math.PI * 0.95; orbit.maxDistance = 250; orbit.minDistance = 2.5;
+    orbit.target.copy(craft.position); orbit.update();
+    audio.set(0);
+  } else {
+    orbit.enabled = false; orbit.maxPolarAngle = photo.saved.maxPolar; orbit.maxDistance = photo.saved.maxD; orbit.minDistance = photo.saved.minD;
+    clock.getDelta();                       // pas de saut de physique au retour
+  }
+}
+function capturePhoto() {
+  renderer.render(scene, camera);
+  canvas.toBlob((b) => {
+    if (!b) { toast('Capture impossible dans ce navigateur.', 'bad'); return; }
+    const a = document.createElement('a'), d = new Date();
+    a.href = URL.createObjectURL(b); a.download = `skyforge-${d.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Photo enregistrée dans vos téléchargements.', 'ok');
+    unlock('photo');
+  }, 'image/png');
+}
+
+/* ============================== PLANS D'AVIONS TOUT FAITS ============================== */
+const C0 = () => [{ type: 'cockpit', ry: 0, rz: 0, mirror: false, pos: new THREE.Vector3(0, 0, 0) }];
+function planCigale() {           // avion ecole : bimoteur contrarotatif docile, train tricycle, fumigene
+  design = C0();
+  attach(0, 'nose', '-z'); const f1 = attach(0, 'fuselage', '+z'); const f2 = attach(f1, 'fuselage', '+z'); const t = attach(f2, 'tail', '+z');
+  const wr = attach(f1, 'wing', '+x', { y: -0.2 }); const wl = attach(f1, 'wing', '-x', { y: -0.2 });
+  const s = attach(t, 'stab', '+y', { z: 0.55 }); attach(s, 'fin', '+y');
+  attach(wr, 'prop', '-z', { x: -0.35 }); attach(wl, 'prop', '-z', { x: 0.35 });
+  attach(f1, 'wheel', '-y', { x: 0.5, z: -0.25 }); attach(f1, 'wheel', '-y', { x: -0.5, z: -0.25 }); attach(0, 'wheel', '-y', { z: -0.25 });
+  attach(f2, 'smoke', '-y', { z: 0.3 });
+}
+function planHeron() {            // hydravion amphibie : flotteurs + train rentrant (rentrez-le avant de toucher l'eau)
+  design = C0();
+  attach(0, 'nose', '-z'); const f1 = attach(0, 'fuselage', '+z'); const f2 = attach(f1, 'fuselage', '+z'); const t = attach(f2, 'tail', '+z');
+  const wr = attach(f1, 'wing', '+x', { y: 0.2 }); const wl = attach(f1, 'wing', '-x', { y: 0.2 });
+  const s = attach(t, 'stab', '+y', { z: 0.55 }); attach(s, 'fin', '+y');
+  attach(wr, 'prop', '-z', { x: -0.35 }); attach(wl, 'prop', '-z', { x: 0.35 });
+  attach(wr, 'float', '-y', { x: -0.6 }); attach(wl, 'float', '-y', { x: 0.6 });
+  attach(f1, 'gear', '-y', { x: 0.5, z: -0.25 }); attach(f1, 'gear', '-y', { x: -0.5, z: -0.25 }); attach(0, 'gear', '-y', { z: -0.25 });
+}
+function planMartinet() {         // motoplaneur electrique : grande aile, saumons, deux helices silencieuses
+  design = C0();
+  attach(0, 'nose', '-z'); const f1 = attach(0, 'fuselage', '+z'); const f2 = attach(f1, 'fuselage', '+z'); const t = attach(f2, 'tail', '+z');
+  const wr = attach(f1, 'wingLong', '+x', { y: -0.2 }); const wl = attach(f1, 'wingLong', '-x', { y: -0.2 });
+  attach(wr, 'winglet', '+x'); attach(wl, 'winglet', '-x');
+  attach(wr, 'electric', '-z', { x: -1.2 }); attach(wl, 'electric', '-z', { x: 1.2 });
+  const s = attach(t, 'stab', '+y', { z: 0.55 }); attach(s, 'fin', '+y');
+  attach(f1, 'wheel', '-y', { x: 0.5, z: -0.25 }); attach(f1, 'wheel', '-y', { x: -0.5, z: -0.25 }); attach(0, 'wheel', '-y', { z: -0.25 });
+}
+function planBison() {            // cargo : deux turbopropulseurs, longue soute, train rentrant
+  design = C0();
+  attach(0, 'nose', '-z'); const f1 = attach(0, 'fuselage', '+z'); const f2 = attach(f1, 'fuselage', '+z'); const f3 = attach(f2, 'fuselage', '+z'); const f4 = attach(f3, 'fuselage', '+z'); const t = attach(f4, 'tail', '+z');
+  const wr = attach(f2, 'wing', '+x', { y: -0.1, z: -0.7 }); const wl = attach(f2, 'wing', '-x', { y: -0.1, z: -0.7 });
+  attach(wr, 'turboprop', '-z', { x: 0.05 }); attach(wl, 'turboprop', '-z', { x: -0.05 });
+  const s = attach(t, 'stab', '+y', { z: 0.55 }); attach(s, 'fin', '+y');
+  attach(0, 'gear', '-y', { z: 0 }); attach(f2, 'gear', '-y', { x: 0.5, z: 0.4 }); attach(f2, 'gear', '-y', { x: -0.5, z: 0.4 });
+  attach(f4, 'airbrake', '+y'); attach(f3, 'light', '-y');
+}
+function planFaucon() {           // jet : reacteur arriere, train rentrant
+  design = C0();
+  attach(0, 'nose', '-z'); const f1 = attach(0, 'fuselage', '+z'); const f2 = attach(f1, 'fuselage', '+z'); const j = attach(f2, 'jet', '+z');
+  attach(f2, 'wing', '+x', { y: -0.15, z: 0.5 }); attach(f2, 'wing', '-x', { y: -0.15, z: 0.5 });
+  const s = attach(j, 'stab', '+y', { z: 0.3 }); attach(s, 'fin', '+y');
+  attach(0, 'gear', '-y', { z: -0.1 }); attach(f2, 'gear', '-y', { x: 0.5, z: 0.2 }); attach(f2, 'gear', '-y', { x: -0.5, z: 0.2 });
+  attach(f1, 'tank', '-y'); attach(f1, 'airbrake', '+y');
+}
+const planFaucon2 = planCigale;
+const PLANS = [
+  { id: 'cigale', name: 'Cigale', role: 'Avion école bimoteur, très docile. Fumigène sous le ventre pour la voltige.', fn: planCigale },
+  { id: 'heron', name: 'Héron', role: 'Hydravion amphibie : flotteurs et train rentrant. Rentrez le train (G) avant de vous poser sur le lac.', fn: planHeron },
+  { id: 'martinet', name: 'Martinet', role: 'Motoplaneur électrique : 12 m d\'envergure, saumons, deux moteurs silencieux.', fn: planMartinet },
+  { id: 'bison', name: 'Bison', role: 'Cargo bimoteur : 480 kg de charge utile, train rentrant, aérofreins.', fn: planBison },
+  { id: 'faucon', name: 'Faucon', role: 'Jet rapide : réacteur arrière, train rentrant. Gourmand !', fn: planFaucon },
+];
+function planInfo(fn) {
+  const saved = design; fn(); const d = design; design = saved;
+  return { parts: d, value: designValue(d), locked: d.filter((p) => !partUnlocked(p.type)).map((p) => PARTS[p.type].name) };
+}
+const SLOTS = 4;
+function slotKey(i) { return `skyforge.slot${i}${isSandbox() ? '.sb' : ''}`; }
+function loadPlan(fn, label) {
+  const info = planInfo(fn);
+  if (info.locked.length) { toast(`Pièces pas encore débloquées : ${[...new Set(info.locked)].join(', ')}.`, 'bad'); return; }
+  if (mode === 'fly') setMode('build');
+  if (swapDesign(fn, label)) { $('board').hidden = true; setMode('build'); }
+}
+
+/* ============================== DEFIS ============================== */
+const CHALLENGES = [
+  { id: 'slalom', title: 'Slalom de la vallée', start: 'main', scoring: 'time', medals: [260, 190, 150],
+    brief: '10 anneaux en huit autour de SkyForge, entre 40 et 90 m du sol.',
+    steps: () => { const out = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = 850 + 150 * Math.sin(i * 1.7), x = Math.sin(a * 2) * r * 0.55, z = -Math.cos(a) * r - 300;
+      out.push({ kind: 'ring', x, z, y: Math.max(groundMax(x, z, 140), 0) + (i % 2 ? 90 : 40) }); } return out; } },
+  { id: 'lac', title: 'Tour du lac au ras de l\'eau', start: 'belvedere', scoring: 'time', medals: [150, 115, 92],
+    brief: '8 anneaux à 14 m au-dessus du lac, en passant sous le viaduc.',
+    steps: () => { const out = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3; out.push({ kind: 'ring', x: LAKE.x + Math.cos(a) * 330, z: LAKE.z + Math.sin(a) * 330, y: 14 }); } return out; } },
+  { id: 'canyon', title: 'Le canyon du col', start: 'arnaud', scoring: 'time', medals: [150, 115, 92],
+    brief: 'Les 5 anneaux du canyon, de Saint-Arnaud jusqu\'au-dessus de Combe-Noire.', steps: () => canyonRings(60) },
+  { id: 'viaduc', title: 'Sous le viaduc', start: 'belvedere', scoring: 'time', medals: [210, 160, 125],
+    brief: 'Passez sous le viaduc du lac, survolez les ruines de Castel-Roc, posez-vous à Saint-Arnaud.',
+    steps: () => [{ kind: 'under' }, { kind: 'overfly', x: RUINS.x, z: RUINS.z, agl: 120, r: 160, label: 'Ruines de Castel-Roc' }, { kind: 'land', field: 'arnaud' }] },
+  { id: 'precision', title: 'Atterrissage de précision', start: 'main', scoring: 'score', medals: [500, 750, 900], unit: 'pts',
+    brief: 'Vous partez en courte finale, à 50 m de haut. Touchez le plus près possible du repère (300 m après le seuil), en douceur, puis arrêtez-vous.',
+    airStart: () => { const f = FIELD('main'), p = fieldWorld(f, -f.len / 2 - 450, 0); return { pos: new THREE.Vector3(p.x, f.H + 50, p.z), q: BUILD_Q.clone(), vel: new THREE.Vector3(f.dir.x, -0.07, f.dir.z).multiplyScalar(40), throttle: 0.25 }; },
+    steps: () => [{ kind: 'precision', field: 'main' }],
+    score: (r) => { const td = r.aux.td; if (!td) return 0; return Math.round(clamp(1000 - Math.abs(td.du) * 2.2 - Math.abs(td.v) * 12 - Math.max(0, td.vs - 0.8) * 160, 0, 1000)); } },
+  { id: 'planeur', title: 'Plané moteur coupé', start: 'main', scoring: 'dist', medals: [6000, 11000, 17000], unit: 'km', engineLocked: true,
+    brief: 'Largué à 2 000 m au-dessus de SkyForge, moteur coupé. Planez le plus loin possible et posez-vous sans casse. Cherchez les thermiques sous les cumulus !',
+    airStart: () => ({ pos: new THREE.Vector3(0, 2000, 300), q: BUILD_Q.clone(), vel: new THREE.Vector3(0, 0, -32), throttle: 0 }),
+    steps: () => [{ kind: 'glide' }], onStart: (r) => { r.aux.x0 = st.pos.x; r.aux.z0 = st.pos.z; } },
+  { id: 'montee', title: 'Montée express', start: 'main', scoring: 'time', medals: [420, 260, 160],
+    brief: 'Du parking jusqu\'à 3 000 m d\'altitude, le plus vite possible.', steps: () => [{ kind: 'alt', alt: 3000 }] },
+  { id: 'voltige', title: 'Voltige', start: 'main', scoring: 'time', medals: [200, 130, 90], needs: 'smoke',
+    brief: 'Une boucle, un tonneau, puis un passage à moins de 40 m au-dessus de la piste, fumée allumée.',
+    steps: () => [{ kind: 'loop' }, { kind: 'roll' }, { kind: 'overfly', x: 0, z: 0, agl: 40, r: 300, smokeReq: true, label: 'Passage fumée sur la piste' }] },
+];
+CHALLENGES.forEach((c) => { c.giverName = 'Défi'; });
+let RUN = null;
+let REC = {};
+const MEDALS = ['', 'bronze', 'argent', 'or'], MEDAL_REWARD = [0, 800, 2000, 4500];
+function challengeQ(id) { return CHALLENGES.find((c) => c.id === id); }
+function fmtVal(c, v) {
+  if (c.scoring === 'time') return `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')},${String(Math.floor((v % 1) * 10))}`;
+  if (c.scoring === 'dist') return `${(v / 1000).toFixed(2).replace('.', ',')} km`;
+  return `${v} pts`;
+}
+function medalFor(c, v) {
+  const m = c.medals, better = (a, b) => (c.scoring === 'time' ? a <= b : a >= b);
+  return better(v, m[2]) ? 3 : better(v, m[1]) ? 2 : better(v, m[0]) ? 1 : 0;
+}
+function runAirStart() { if (!RUN || RUN.type !== 'challenge') return null; const c = challengeQ(RUN.id); return c && c.airStart ? c.airStart() : null; }
+function runEngineLocked() { return !!(qrun && qrun.q.engineLocked && !qrun.done); }
+function startChallenge(id) {
+  const c = challengeQ(id); if (!c) return;
+  if (c.needs && !design.some((p) => p.type === c.needs)) { toast(`Ce défi demande la pièce « ${PARTS[c.needs].name} » sur votre avion.`, 'bad'); return; }
+  RUN = { type: 'challenge', id }; store('skyforge.run', RUN);
+  const f = FIELD(c.start); setSpawn(f); $('spawn').value = f.id; store('skyforge.spawn', f.id);
+  $('board').hidden = true;
+  setMode('fly');
+  toast(`Défi : ${c.title}. R pour recommencer, Échap pour revenir à l'atelier.`, 'ok');
+}
+function cancelRun() { RUN = null; store('skyforge.run', null); qrun = null; clearQuestMarkers(); ghostStop(); updateQuestBox(); }
+function challengeComplete() {
+  const c = qrun.q; qrun.done = true;
+  const v = c.scoring === 'time' ? qrun.t : c.scoring === 'dist' ? Math.round(qrun.aux.dist || 0) : c.score(qrun);
+  const medal = medalFor(c, v), rec = REC[c.id] || { best: null, medal: 0 };
+  const better = rec.best === null || (c.scoring === 'time' ? v < rec.best : v > rec.best);
+  if (better) rec.best = v;
+  let pay = 0;
+  if (medal > rec.medal) { pay = MEDAL_REWARD[medal] - MEDAL_REWARD[rec.medal]; rec.medal = medal; }
+  REC[c.id] = rec; store('skyforge.records', REC);
+  if (pay && !isSandbox()) earn(pay, `Médaille ${MEDALS[medal]} : ${c.title}`);
+  else toast(`${c.title} : ${fmtVal(c, v)}${medal ? ' · médaille ' + MEDALS[medal] : ''}${better ? ' · record !' : ''}`, medal ? 'ok' : '');
+  qrun.result = `<p class="ok">${fmtVal(c, v)}${medal ? ` · <span class="medal m${medal}">${MEDALS[medal]}</span>` : ' · pas de médaille'}${better ? ' · nouveau record' : ''}</p>`
+    + `<p class="muted">Bronze ${fmtVal(c, c.medals[0])} · argent ${fmtVal(c, c.medals[1])} · or ${fmtVal(c, c.medals[2])}</p><p class="muted">R pour retenter, Échap pour l'atelier.</p>`;
+  clearQuestMarkers(); ghostStop();
+  if (c.id === 'planeur' || c.id === 'voltige') PILOT[c.id + 'Medal'] = Math.max(PILOT[c.id + 'Medal'] || 0, medal);
+  savePilot(); checkAchievements();
+}
+
+/* ============================== CONTRATS (petits boulots) ==============================
+   Chaque aerodrome affiche quatre contrats tires au sort. Ils changent quand on en termine un. */
+let CT = { gen: 1, done: 0, boards: {} };
+const PAX = 80;
+function licenseMult() { return 1 + 0.1 * LICENSES.filter((l) => l.done()).length; }
+function contractFields(from) { return knownFields().filter((f) => f.id !== from.id); }
+function genContract(from, R, n) {
+  const kinds = ['fret', 'fret', 'pax', 'pax', 'photo', 'express', 'feu', 'largage'];
+  const kind = kinds[Math.floor(R() * kinds.length)];
+  const dests = contractFields(from), dest = dests[Math.floor(R() * dests.length)];
+  const km = Math.hypot(dest.x - from.x, dest.z - from.z) / 1000, alt = Math.max(0, dest.H - 200) / 100;
+  const id = `${from.id}-${CT.gen}-${n}`;
+  if (kind === 'fret') {
+    const kg = [60, 120, 180, 250, 350][Math.floor(R() * 5)], what = ['pièces détachées', 'fromages', 'bois de chauffe', 'matériel médical', 'colis postaux', 'outils'][Math.floor(R() * 6)];
+    return { id, kind, from: from.id, dest: dest.id, kg, what, reward: Math.round((500 + km * 380 + kg * 7 + alt * 120) / 50) * 50,
+      title: `Fret : ${what}`, brief: `${kg} kg de ${what} pour ${dest.name} (${km.toFixed(1).replace('.', ',')} km).` };
+  }
+  if (kind === 'pax') {
+    const np = 1 + Math.floor(R() * 4), who = ['randonneurs', 'touristes', 'skieurs', 'médecins', 'photographes'][Math.floor(R() * 5)];
+    return { id, kind, from: from.id, dest: dest.id, kg: np * PAX, np, what: who, reward: Math.round((700 + km * 450 + np * 280 + alt * 120) / 50) * 50,
+      title: `Passagers : ${np} ${who}`, brief: `Emmenez ${np} ${who} à ${dest.name}. Vol doux exigé : la paie baisse avec l'inconfort (g, inclinaison, atterrissage).` };
+  }
+  if (kind === 'photo') {
+    const pool = POSTCARDS.filter((c) => Math.hypot(c.x - from.x, c.z - from.z) < 4500);
+    const a = pool[Math.floor(R() * pool.length)] || POSTCARDS[0];
+    let b = pool[Math.floor(R() * pool.length)] || POSTCARDS[1]; if (b === a) b = pool.find((c) => c !== a) || POSTCARDS[2];
+    const d = (Math.hypot(a.x - from.x, a.z - from.z) + Math.hypot(b.x - a.x, b.z - a.z)) / 1000;
+    return { id, kind, from: from.id, pts: [a.id, b.id], reward: Math.round((900 + d * 350) / 50) * 50,
+      title: 'Photos aériennes', brief: `Photographiez ${a.name} et ${b.name} (à moins de 200 m du sol), puis posez-vous où vous voulez.` };
+  }
+  if (kind === 'express') {
+    const time = Math.round(km * 1000 / 48 + 100);
+    return { id, kind, from: from.id, dest: dest.id, time, reward: Math.round((600 + km * 520 + alt * 100) / 50) * 50,
+      title: `Convoyage express`, brief: `Un dossier urgent pour ${dest.name} : posez-vous en moins de ${Math.floor(time / 60)} min ${time % 60} s.` };
+  }
+  if (kind === 'feu') {
+    const a = R() * Math.PI * 2, d = 1600 + R() * 1800; let x = LAKE.x + Math.cos(a) * d, z = LAKE.z + Math.sin(a) * d;
+    if (Math.hypot(x, z) > 5200) { x *= 0.7; z *= 0.7; }
+    return { id, kind, from: from.id, x: Math.round(x), z: Math.round(z), hp: 500 + Math.round(R() * 400), reward: Math.round((3200 + d * 0.8) / 50) * 50,
+      title: 'Feu de broussailles', brief: 'Un départ de feu signalé. Écopez sur le lac et éteignez-le (soute à eau requise).' };
+  }
+  return { id, kind: 'largage', from: from.id, reward: Math.round((1800 + Math.hypot(REFUGE.x - from.x, REFUGE.z - from.z) * 0.5) / 50) * 50,
+    title: 'Ravitaillement du refuge', brief: 'Larguez un colis de 40 kg à moins de 110 m du refuge de l\'Aigle (deux essais), puis posez-vous.' };
+}
+function boardFor(f) {
+  if (!CT.boards[f.id] || CT.boards[f.id].gen !== CT.gen) {
+    const R = mulberry32(CT.gen * 977 + f.id.length * 131 + f.id.charCodeAt(0) * 7 + f.id.charCodeAt(1));
+    const list = []; for (let i = 0; i < 4; i++) list.push(genContract(f, R, i));
+    CT.boards[f.id] = { gen: CT.gen, list };
+  }
+  return CT.boards[f.id].list;
+}
+function findContract(id) { for (const k in CT.boards) { const c = CT.boards[k].list.find((x) => x.id === id); if (c) return c; } return null; }
+function contractQ(id) {
+  const c = findContract(id); if (!c) return null;
+  const base = { id: c.id, title: c.title, brief: c.brief, giverName: 'Contrat', start: c.from, reward: c.reward };
+  if (c.kind === 'fret') return { ...base, cargo: c.kg, cargoName: c.what, steps: () => [{ kind: 'land', field: c.dest }] };
+  if (c.kind === 'pax') return { ...base, cargo: c.kg, cargoName: 'passagers', passengers: true, steps: () => [{ kind: 'land', field: c.dest }] };
+  if (c.kind === 'express') return { ...base, time: c.time, steps: () => [{ kind: 'land', field: c.dest }] };
+  if (c.kind === 'photo') return { ...base, steps: () => [...c.pts.map((pid) => { const p = POSTCARDS.find((x) => x.id === pid); return { kind: 'overfly', x: p.x, z: p.z, agl: 200, r: 220, label: p.name }; }), { kind: 'land_any' }] };
+  if (c.kind === 'feu') return { ...base, needs: 'scoop', time: 900, steps: () => [{ kind: 'fire', x: c.x, z: c.z, r: 130, hp: c.hp }, { kind: 'land_any' }] };
+  return { ...base, cargo: 40, cargoName: 'colis', crates: 2, steps: () => [{ kind: 'airdrop', x: REFUGE.x, z: REFUGE.z, r: 110, label: 'Refuge de l\'Aigle' }, { kind: 'land_any' }] };
+}
+function startContract(id) {
+  const c = findContract(id); if (!c) return;
+  const q = contractQ(id);
+  if (q.cargo && cargoCapacity() < q.cargo) { toast(`Charge utile insuffisante : ${cargoCapacity()} kg pour ${q.cargo} kg. Ajoutez du fuselage.`, 'bad'); return; }
+  if (q.needs && !design.some((p) => p.type === q.needs)) { toast(`Ce contrat demande la pièce « ${PARTS[q.needs].name} ».`, 'bad'); return; }
+  RUN = { type: 'contract', id }; store('skyforge.run', RUN);
+  $('board').hidden = true;
+  if (mode === 'fly') setMode('build');
+  updateQuestBox();
+  toast(`Contrat accepté : ${c.title}. Appuyez sur Voler quand vous êtes prêt.`, 'ok');
+}
+function contractComplete() {
+  const q = qrun.q; qrun.done = true;
+  const comfort = q.passengers ? qrun.aux.comfort : 1;
+  const pay = Math.round(q.reward * comfort * licenseMult() / 10) * 10;
+  removeCargo(); clearQuestMarkers();
+  earn(pay, `Contrat : ${q.title}${q.passengers ? ` (confort ${Math.round(comfort * 100)} %)` : ''}`);
+  qrun.result = `<p class="ok">Contrat rempli : +${fmt(pay)} cr</p>${licenseMult() > 1 ? `<p class="muted">Bonus brevets ×${licenseMult().toFixed(1).replace('.', ',')}</p>` : ''}`;
+  CT.done++; CT.gen++; store('skyforge.contracts', CT);
+  PILOT.contracts = (PILOT.contracts || 0) + 1; savePilot();
+  RUN = null; store('skyforge.run', null);
+  checkAchievements();
+}
+
+/* ============================== PROGRESSION ==============================
+   Carnet de pilote (statistiques), succes, brevets, cartes postales, livrees. Tout est garde dans le navigateur. */
+let PILOT = { time: 0, dist: 0, landings: 0, crashes: 0, maxAlt: 0, maxSpeed: 0, water: 0, night: 0, high: 0, fields: [], glideBest: 0, loops: 0, rolls: 0, contracts: 0, flights: 0 };
+let ACHV = {}, CARDS = {}, DISC = {};
+function savePilot() { store('skyforge.pilot', PILOT); }
+const ACHIEVEMENTS = [
+  { id: 'first', name: 'Premiers tours de roue', desc: 'Décoller pour la première fois.', test: () => PILOT.flights >= 1 },
+  { id: 'land1', name: 'Les roues au sol', desc: 'Réussir un premier atterrissage.', test: () => PILOT.landings >= 1 },
+  { id: 'land10', name: 'Habitué des pistes', desc: '10 atterrissages.', test: () => PILOT.landings >= 10 },
+  { id: 'land50', name: 'Vieux briscard', desc: '50 atterrissages.', test: () => PILOT.landings >= 50 },
+  { id: 'alt1000', name: 'Au-dessus des sapins', desc: 'Monter à 1 000 m.', test: () => PILOT.maxAlt >= 1000 },
+  { id: 'alt3000', name: 'L\'air se fait rare', desc: 'Monter à 3 000 m.', test: () => PILOT.maxAlt >= 3000 },
+  { id: 'alt5000', name: 'Stratosphère (presque)', desc: 'Monter à 5 000 m.', test: () => PILOT.maxAlt >= 5000 },
+  { id: 'v300', name: 'Ça décoiffe', desc: 'Dépasser 300 km/h.', test: () => PILOT.maxSpeed >= 300 / 3.6 },
+  { id: 'v600', name: 'Mur du son en vue', desc: 'Dépasser 600 km/h.', test: () => PILOT.maxSpeed >= 600 / 3.6 },
+  { id: 'water', name: 'Plouf maîtrisé', desc: 'Amerrir sur le lac et s\'y arrêter.', test: () => PILOT.water >= 1 },
+  { id: 'fields', name: 'Tour de la vallée', desc: 'Se poser sur les six aérodromes d\'origine.', test: () => ['main', 'valmont', 'aiguilles', 'combe', 'arnaud', 'belvedere'].every((id) => PILOT.fields.includes(id)) },
+  { id: 'seracs', name: 'Pilote de glacier', desc: 'Se poser sur l\'altiport des Séracs.', test: () => PILOT.fields.includes('seracs') },
+  { id: 'secret', name: 'Le Vallon perdu', desc: 'Trouver la piste secrète et s\'y poser.', test: () => PILOT.fields.includes('secret') },
+  { id: 'night', name: 'Hibou', desc: 'Se poser de nuit.', test: () => PILOT.night >= 1 },
+  { id: 'glide5', name: 'Silence, on plane', desc: 'Planer 5 minutes d\'affilée sans moteur.', test: () => PILOT.glideBest >= 300 },
+  { id: 'loop', name: 'La tête en bas', desc: 'Faire une boucle.', test: () => PILOT.loops >= 1 },
+  { id: 'roll', name: 'Tonneau !', desc: 'Faire un tonneau.', test: () => PILOT.rolls >= 1 },
+  { id: 'lowpass', name: 'Rase-mottes', desc: 'Voler 3 s à moins de 6 m du sol, à plus de 200 km/h.', test: () => !!PILOT.lowpass },
+  { id: 'under', name: 'Sous le tablier', desc: 'Passer sous le viaduc du lac.', test: () => !!PILOT.under },
+  { id: 'dry', name: 'Jusqu\'à la dernière goutte', desc: 'Se poser après une panne sèche.', test: () => !!PILOT.dryLanding },
+  { id: 'chute', name: 'Sauvé par la voile', desc: 'Toucher le sol sous parachute sans casse.', test: () => !!PILOT.chuteLanding },
+  { id: 'xwind', name: 'Vent de travers', desc: 'Se poser avec plus de 20 km/h de vent de travers.', test: () => !!PILOT.xwind },
+  { id: 'storm', name: 'Par tous les temps', desc: 'Se poser sous la pluie ou dans le brouillard.', test: () => !!PILOT.badWx },
+  { id: 'heavy', name: 'Poids lourd', desc: 'Faire voler un avion de plus de 3 tonnes.', test: () => !!PILOT.heavy },
+  { id: 'light', name: 'Plume', desc: 'Faire voler un avion de moins de 450 kg.', test: () => !!PILOT.feather },
+  { id: 'cards5', name: 'Touriste', desc: '5 cartes postales.', test: () => Object.keys(CARDS).length >= 5 },
+  { id: 'cards20', name: 'Album complet', desc: 'Les 20 cartes postales.', test: () => Object.keys(CARDS).length >= POSTCARDS.length },
+  { id: 'medal', name: 'Sur le podium', desc: 'Gagner une médaille en défi.', test: () => Object.values(REC).some((r) => r.medal > 0) },
+  { id: 'gold5', name: 'Pluie d\'or', desc: '5 médailles d\'or.', test: () => Object.values(REC).filter((r) => r.medal === 3).length >= 5 },
+  { id: 'contract10', name: 'Pilote de ligne', desc: 'Remplir 10 contrats.', test: () => (PILOT.contracts || 0) >= 10 },
+  { id: 'breche', name: 'La Brèche est ouverte', desc: 'Terminer le chapitre 4.', test: () => chapterUnlocked(5) },
+  { id: 'saga', name: 'Les Ailes de la vallée', desc: 'Terminer toute l\'histoire.', test: () => SAGA.done.length >= QUESTS.length },
+  { id: 'photo', name: 'Clic-clac', desc: 'Enregistrer une photo en mode photo.', test: () => !!ACHV.photo },
+  { id: 'licenses', name: 'Pilote complet', desc: 'Obtenir les cinq brevets.', test: () => LICENSES.every((l) => l.done()) },
+];
+let achvT = null;
+function unlock(id) {
+  if (ACHV[id]) return; const a = ACHIEVEMENTS.find((x) => x.id === id); if (!a) return;
+  ACHV[id] = Date.now(); store('skyforge.achv', ACHV);
+  $('achv-name').textContent = a.name; $('achv-desc').textContent = a.desc; $('achv').hidden = false;
+  clearTimeout(achvT); achvT = setTimeout(() => { $('achv').hidden = true; }, 4500);
+  if (!isSandbox()) setMoney(money + 250);
+  audio.chime();
+  setTimeout(checkAchievements, 50);
+}
+function checkAchievements() { for (const a of ACHIEVEMENTS) if (!ACHV[a.id] && a.test()) { unlock(a.id); return; } refreshLiveries(); }
+function achievementsHTML() {
+  const n = Object.keys(ACHV).length;
+  return `<p class="journal-intro">${n} / ${ACHIEVEMENTS.length} succès · chaque succès rapporte 250 cr</p><div class="grid-cards">` + ACHIEVEMENTS.map((a) => `<div class="mini-card${ACHV[a.id] ? ' got' : ''}"><b>${a.name}</b><small>${a.desc}</small>${ACHV[a.id] ? '<span class="q-ok">Obtenu</span>' : ''}</div>`).join('') + '</div>';
+}
+/* ---------- brevets : bonus de 10 % chacun sur la paie des contrats ---------- */
+const LICENSES = [
+  { id: 'montagne', name: 'Brevet de montagne', desc: '8 atterrissages sur des terrains à plus de 300 m.', prog: () => [PILOT.high || 0, 8] },
+  { id: 'hydro', name: 'Brevet d\'hydravion', desc: '5 amerrissages arrêtés sur le lac.', prog: () => [PILOT.water || 0, 5] },
+  { id: 'planeur', name: 'Brevet de vol à voile', desc: 'Médaille au défi « Plané moteur coupé », ou 10 min de plané d\'affilée.', prog: () => [(PILOT.planeurMedal || 0) > 0 || PILOT.glideBest >= 600 ? 1 : Math.min(0.99, PILOT.glideBest / 600), 1] },
+  { id: 'voltige', name: 'Brevet de voltige', desc: 'Une boucle, un tonneau et une médaille au défi « Voltige ».', prog: () => [(PILOT.loops ? 1 : 0) + (PILOT.rolls ? 1 : 0) + ((PILOT.voltigeMedal || 0) > 0 ? 1 : 0), 3] },
+  { id: 'nuit', name: 'Qualification vol de nuit', desc: '3 atterrissages de nuit.', prog: () => [PILOT.night || 0, 3] },
+];
+LICENSES.forEach((l) => { l.done = () => { const [a, b] = l.prog(); return a >= b; }; });
+function pilotHTML() {
+  const h = Math.floor(PILOT.time / 3600), m = Math.floor((PILOT.time % 3600) / 60);
+  const rows = [['Heures de vol', `${h} h ${String(m).padStart(2, '0')}`], ['Vols', PILOT.flights], ['Distance', `${fmt(PILOT.dist / 1000)} km`], ['Atterrissages', PILOT.landings],
+    ['Amerrissages', PILOT.water], ['Atterrissages de nuit', PILOT.night], ['Crashs', PILOT.crashes], ['Altitude max', `${fmt(PILOT.maxAlt)} m`], ['Vitesse max', `${fmt(PILOT.maxSpeed * 3.6)} km/h`],
+    ['Plus long plané', `${Math.floor(PILOT.glideBest / 60)} min ${Math.round(PILOT.glideBest % 60)} s`], ['Boucles / tonneaux', `${PILOT.loops} / ${PILOT.rolls}`], ['Contrats remplis', PILOT.contracts || 0],
+    ['Aérodromes visités', `${PILOT.fields.length} / ${knownFields().length}`]];
+  let html = `<div class="pilot-grid">${rows.map(([k, v]) => `<div><span class="label">${k}</span><b>${v}</b></div>`).join('')}</div>`;
+  html += `<h3>Brevets · bonus contrats ×${licenseMult().toFixed(1).replace('.', ',')}</h3>`;
+  html += LICENSES.map((l) => { const [a, b] = l.prog(), k = Math.min(1, a / b); return `<div class="license${l.done() ? ' got' : ''}"><div><b>${l.name}</b><small>${l.desc}</small></div><div class="bar"><i style="width:${Math.round(k * 100)}%"></i></div><span>${l.done() ? 'Obtenu' : `${Math.floor(a * 100) / 100 === a ? a : Math.round(k * 100) + ' %'}${Math.floor(a * 100) / 100 === a ? ' / ' + b : ''}`}</span></div>`; }).join('');
+  html += '<h3>Livrées</h3><div class="grid-cards">' + LIVERIES.filter((l) => l.paint).map((l) => `<div class="mini-card${l.test() ? ' got' : ''}"><b><span class="dot" style="background:${l.paint};border:1px solid #fff4"></span><span class="dot" style="background:${l.accent}"></span>${l.name}</b><small>${l.test() ? 'Disponible dans l\'atelier (menu Livrée)' : 'À débloquer : ' + l.hint}</small></div>`).join('') + '</div>';
+  html += '<h3>Records des défis</h3>' + CHALLENGES.map((c) => { const r = REC[c.id]; return `<div class="license"><div><b>${c.title}</b></div><span>${r && r.best !== null ? fmtVal(c, r.best) : '—'}</span><span class="medal m${r ? r.medal : 0}">${r && r.medal ? MEDALS[r.medal] : ''}</span></div>`; }).join('');
+  return html;
+}
+/* ---------- cartes postales : 20 sites a survoler bas ---------- */
+let POSTCARDS = [];
+function buildPostcards() {
+  const ch = (id) => { const f = FIELD(id); return f.church || { x: f.x, z: f.z }; };
+  // les deux plus hauts sommets
+  const peaks = []; for (let x = -5000; x <= 5000; x += 100) for (let z = -5000; z <= 5000; z += 100) { const h = terrainH(x, z); if (h > 1100) peaks.push([x, z, h]); }
+  peaks.sort((a, b) => b[2] - a[2]); const top = []; for (const p of peaks) { if (top.every((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 2500)) top.push(p); if (top.length >= 2) break; }
+  POSTCARDS = [
+    { id: 'lac', name: 'Le lac', hint: 'Le grand miroir au nord-est de SkyForge.', x: LAKE.x, z: LAKE.z, r: 300 },
+    { id: 'viaduc', name: 'Le viaduc du lac', hint: 'Un ouvrage d\'art enjambe le sud du lac.', x: VIADUCT.x, z: VIADUCT.z, r: 260 },
+    { id: 'ruines', name: 'Les ruines de Castel-Roc', hint: 'Un vieux château sur une butte, entre SkyForge et Saint-Arnaud.', x: RUINS.x, z: RUINS.z, r: 220 },
+    { id: 'refuge', name: 'Le refuge de l\'Aigle', hint: 'Un refuge isolé, sous un sommet au nord-ouest.', x: REFUGE.x, z: REFUGE.z, r: 220 },
+    { id: 'seracs', name: 'L\'altiport des Séracs', hint: 'Une piste enneigée et pentue, à l\'ouest.', x: FIELD('seracs').x, z: FIELD('seracs').z, r: 320 },
+    { id: 'col', name: 'Le col de la Brèche', hint: 'Là où la route a été rouverte.', x: COL.x, z: COL.z, r: 260 },
+    { id: 'pic1', name: 'Le Grand Pic', hint: 'Le toit de la vallée. Survolez-le de près.', x: top[0][0], z: top[0][1], r: 380, peak: true },
+    { id: 'pic2', name: 'La Dent du Loup', hint: 'Le deuxième plus haut sommet, bien loin du premier.', x: top[1] ? top[1][0] : 3000, z: top[1] ? top[1][1] : 1300, r: 380, peak: true },
+    { id: 'valmont', name: 'L\'église de Valmont', hint: 'Le clocher du village de la docteure.', ...ch('valmont'), r: 200 },
+    { id: 'aiguilles', name: 'L\'église des Aiguilles', hint: 'Le village perché du maire Anselme.', ...ch('aiguilles'), r: 200 },
+    { id: 'combe', name: 'L\'église de Combe-Noire', hint: 'Au fond de la combe, au sud-ouest.', ...ch('combe'), r: 200 },
+    { id: 'arnaud', name: 'L\'église de Saint-Arnaud', hint: 'Le village du mécano.', ...ch('arnaud'), r: 200 },
+    { id: 'belvedere', name: 'L\'église du Belvédère', hint: 'Le village de la cartographe, au-dessus du lac.', ...ch('belvedere'), r: 200 },
+    { id: 'hangar', name: 'Le hangar d\'Odile', hint: 'Là où tout a commencé.', x: -118, z: -260, r: 160 },
+    { id: 'secret', name: 'Le Vallon perdu', hint: 'Une piste en herbe que personne n\'entretient plus, loin au nord-est.', x: FIELD('secret').x, z: FIELD('secret').z, r: 300 },
+    { id: 'aretenord', name: 'L\'arête nord', hint: 'La première arête photographiée par Lucie.', x: 3350, z: -150, r: 240 },
+    { id: 'areteest', name: 'L\'arête est', hint: 'Une autre arête de la reconnaissance.', x: 3700, z: -1550, r: 240 },
+    { id: 'randonneurs', name: 'La pente des randonneurs', hint: 'Là où la fumée a été vue, au-dessus de Combe-Noire.', x: SMOKE_SITE.x, z: SMOKE_SITE.z, r: 240 },
+    { id: 'canyon', name: 'Le canyon du col', hint: 'Le terrain de jeu de Victor.', x: CANYON[2][0], z: CANYON[2][1], r: 260 },
+    { id: 'montgolfieres', name: 'Les montgolfières', hint: 'Elles flottent au-dessus du lac. Approchez-vous à moins de 150 m.', moving: true, x: LAKE.x, z: LAKE.z, r: 150 },
+  ];
+}
+function checkPostcards() {
+  for (const c of POSTCARDS) {
+    if (CARDS[c.id]) continue;
+    const p = st.pos;
+    if (c.moving) { if (balloons.some((b) => b.grp.position.distanceTo(p) < c.r)) collectCard(c); continue; }
+    const d = Math.hypot(p.x - c.x, p.z - c.z); if (d > c.r) continue;
+    const g = Math.max(terrainH(c.x, c.z), 0);
+    if (c.peak ? Math.abs(p.y - g) < 220 : p.y - Math.max(terrainH(p.x, p.z), 0) < 300) collectCard(c);
+  }
+}
+function collectCard(c) {
+  CARDS[c.id] = Date.now(); store('skyforge.cards', CARDS);
+  if (!isSandbox()) earn(500, `Carte postale : ${c.name} (${Object.keys(CARDS).length}/${POSTCARDS.length})`); else toast(`Carte postale : ${c.name}`, 'ok');
+  if (c.id === 'secret') discoverSecret();
+  checkAchievements();
+}
+function postcardsHTML() {
+  const n = Object.keys(CARDS).length;
+  return `<p class="journal-intro">${n} / ${POSTCARDS.length} cartes · survolez chaque site à moins de 300 m du sol (500 cr la carte)</p><div class="grid-cards">`
+    + POSTCARDS.map((c, i) => `<div class="mini-card postcard${CARDS[c.id] ? ' got' : ''}" style="--hue:${(i * 47) % 360}"><b>${CARDS[c.id] ? c.name : `Carte n° ${i + 1}`}</b><small>${c.hint}</small>${CARDS[c.id] ? '<span class="q-ok">Collectée</span>' : ''}</div>`).join('') + '</div>';
+}
+function knownFields() { return AIRFIELDS.filter((f) => !f.secret || DISC.secret); }
+function discoverSecret() {
+  if (DISC.secret) return; DISC.secret = true; store('skyforge.disc', DISC);
+  refreshSpawnSelect(); toast('Vous avez trouvé la piste du Vallon perdu ! Elle est ajoutée aux départs et à la carte.', 'ok');
+}
+function refreshSpawnSelect() {
+  const sel = $('spawn'), v = sel.value;
+  sel.innerHTML = knownFields().map((f) => `<option value="${f.id}">${f.name} (${Math.round(f.H)} m)</option>`).join('');
+  sel.value = knownFields().some((f) => f.id === v) ? v : spawn.id;
+}
+/* ---------- livrees ---------- */
+const LIVERIES = [
+  { id: 'libre', name: 'Couleurs libres', test: () => true },
+  { id: 'odile', name: 'Odile (crème et vert)', paint: '#efe6cf', accent: '#2f5d3a', test: () => true },
+  { id: 'secours', name: 'Secours (rouge et blanc)', paint: '#f4f4f2', accent: '#d42a1e', test: () => SAGA.done.includes('disparus') || gameMode !== 'story', hint: 'quête « Disparus dans la Combe »' },
+  { id: 'lac', name: 'Lac (bleu et blanc)', paint: '#2d6fa8', accent: '#f4f4f2', test: () => PILOT.water >= 1, hint: 'succès « Plouf maîtrisé »' },
+  { id: 'krall', name: 'Krall (noir et rouge)', paint: '#1c1c1e', accent: '#d9271e', metal: 0.5, test: () => SAGA.done.includes('course') || !!ACHV.medal, hint: 'battre Victor ou gagner une médaille' },
+  { id: 'nuit', name: 'Nuit (marine et orange)', paint: '#1a2740', accent: '#ff8a1e', test: () => PILOT.night >= 1, hint: 'succès « Hibou »' },
+  { id: 'glacier', name: 'Glacier (blanc et bleu glace)', paint: '#f7fbff', accent: '#79c6e8', test: () => PILOT.fields.includes('seracs'), hint: 'se poser aux Séracs' },
+  { id: 'abeille', name: 'Abeille (jaune et noir)', paint: '#f2c21b', accent: '#151515', test: () => SAGA.done.includes('ruches'), hint: 'quête « Les ruches de Valmont »' },
+  { id: 'carte', name: 'Carte postale (sépia)', paint: '#c9a879', accent: '#6b3f22', test: () => Object.keys(CARDS).length >= 10, hint: '10 cartes postales' },
+  { id: 'or', name: 'Or (métal poli)', paint: '#d4a93a', accent: '#5a4210', metal: 0.95, rough: 0.18, test: () => Object.values(REC).filter((r) => r.medal === 3).length >= 3, hint: '3 médailles d\'or' },
+];
+let livery = 'libre';
+function refreshLiveries() {
+  const sel = $('livery'); if (!sel) return;
+  sel.innerHTML = LIVERIES.map((l) => `<option value="${l.id}" title="${l.test() ? '' : 'À débloquer : ' + l.hint}" ${l.test() ? '' : 'disabled'}>${l.name}${l.test() ? '' : ' 🔒'}</option>`).join('');
+  sel.value = livery;
+}
+function applyLivery(id, silent) {
+  const l = LIVERIES.find((x) => x.id === id) || LIVERIES[0];
+  if (!l.test()) { if (!silent) toast(`Livrée verrouillée : ${l.hint}.`, 'bad'); $('livery').value = livery; return; }
+  livery = l.id;
+  if (l.paint) { $('c-paint').value = l.paint; MAT.paint.color.set(l.paint); }
+  if (l.accent) { $('c-accent').value = l.accent; MAT.accent.color.set(l.accent); }
+  MAT.paint.metalness = l.metal !== undefined ? l.metal : 0.35; MAT.paint.roughness = l.rough !== undefined ? l.rough : 0.32;
+  $('livery').value = livery; shadowDirty = true;
+  if (!silent) saveSession();
+}
+
+/* ============================== RADIO ============================== */
+const radio = { t: 0, last: {}, tookoff: false, lowFuel: false };
+function say(who, text) {
+  const c = CAST[who] || { name: who };
+  $('radio-from').textContent = c.name; $('radio-text').textContent = text; $('radio').hidden = false;
+  radio.t = 7; audio.squelch();
+}
+function windText() {
+  const w = st.windRaw || st.wind || _v.set(0, 0, 0), s = Math.hypot(w.x, w.z) * 3.6;
+  if (s < 4) return 'vent calme';
+  return `vent ${String(Math.round(((Math.atan2(-w.x, w.z) * 180 / Math.PI) + 360) % 360 / 10) * 10).padStart(3, '0')}°, ${Math.round(s)} km/h`;
+}
+function activeRunway(f) {
+  const w = st.wind || _v.set(0, 0, 0);
+  // piste face au vent : on atterrit vers la direction d'ou vient le vent
+  const head = -(w.x * f.dir.x + w.z * f.dir.z);
+  return f.slope ? rwyNum(f.slope > 0 ? f.hd : f.hd + 180) : head >= 0 ? rwyNum(f.hd) : rwyNum(f.hd + 180);
+}
+function updateRadio(dt) {
+  if (radio.t > 0) { radio.t -= dt; if (radio.t <= 0) $('radio').hidden = true; }
+  if (st.crashed) return;
+  const p = st.pos, agl = p.y - Math.max(terrainH(p.x, p.z), 0);
+  if (!radio.tookoff && !st.onGround && agl > 15) { radio.tookoff = true; const f = nearestField(p.x, p.z).f; say('tour', `${f.name} : décollage, ${windText()}. Bon vol !`); return; }
+  for (const f of knownFields()) {
+    const d = Math.hypot(p.x - f.x, p.z - f.z), k = f.id;
+    if (d < 3200 && d > 1200 && !st.onGround && agl > 60 && (!radio.last[k] || ENV.t - radio.last[k] > 240)) {
+      const toward = (st.vel.x * (f.x - p.x) + st.vel.z * (f.z - p.z)) / d > 15;
+      if (toward) {
+        radio.last[k] = ENV.t;
+        say('tour', `${f.name}, piste ${activeRunway(f)} en service, ${windText()}${ENV.night > 0.5 ? ', balisage allumé' : ''}${f.slope ? '. Altiport : atterrissage en montée uniquement' : ''}. Rappelez en finale.`);
+        return;
+      }
+    }
+  }
+  if (!radio.lowFuel && st.fuelMax > 0 && st.fuel / st.fuelMax < 0.1 && st.burn > 0 && !infiniteFuel()) { radio.lowFuel = true; say('tour', 'Attention, il vous reste moins de 10 % de carburant. Posez-vous au terrain le plus proche.'); }
+}
+
+/* ============================== SUIVI DU VOL ==============================
+   facteur de charge, statistiques, succes, atterrissages, cartes postales. */
+const fl = { air: false, airT: 0, groundT: 0, glide: 0, low: 0, fieldDone: false, cardT: 0, achT: 0, saveT: 0 };
+function flightStartTrack() {
+  Object.assign(fl, { air: false, airT: 0, groundT: 0, glide: 0, low: 0, cardT: 0, achT: 0, saveT: 0, landedHere: true, wasDry: false });
+  Object.assign(radio, { tookoff: false, lowFuel: false, t: 0 }); $('radio').hidden = true;
+  st.vPrev = null; st.gS = 1;
+}
+function flightExtras(dt) {
+  if (dt <= 0) return;
+  // facteur de charge ressenti (lisse sur 0,25 s)
+  if (st.vPrev) {
+    const a = _t1.copy(st.vel).sub(st.vPrev).divideScalar(dt); a.y += 9.81;
+    const g = a.length() / 9.81; st.gS += (g - st.gS) * Math.min(1, dt / 0.25);
+  }
+  st.vPrev = (st.vPrev || new THREE.Vector3()).copy(st.vel);
+  emitSmoke(dt); emitWaterDrop(); updateCrates(dt); updateRadio(dt);
+  if (st.crashed) return;
+  const v = st.vel.length(), p = st.pos, agl = p.y - Math.max(terrainH(p.x, p.z), 0) - 1;
+  PILOT.time += dt; PILOT.dist += Math.hypot(st.vel.x, st.vel.z) * dt;
+  PILOT.maxAlt = Math.max(PILOT.maxAlt, p.y); PILOT.maxSpeed = Math.max(PILOT.maxSpeed, st.airspeed || v);
+  if (!st.onGround && !st.onWater) { fl.airT += dt; fl.groundT = 0; } else { fl.groundT += dt; }
+  if (!fl.air && fl.airT > 2.5 && agl > 8) {
+    fl.air = true; fl.landedHere = false; PILOT.flights++;
+    if (st.M > 3000) PILOT.heavy = true; if (st.M < 450) PILOT.feather = true;
+  }
+  if (st.fuelMax > 0 && st.fuel <= 0 && !infiniteFuel()) fl.wasDry = true;
+  // plane : moteurs a l'arret (ou gaz coupes) en l'air
+  const powered = st.engines.some((e) => !e.rec.broken && e.T > 50);
+  if (fl.air && !st.onGround && !powered && agl > 20) { fl.glide += dt; PILOT.glideBest = Math.max(PILOT.glideBest, fl.glide); } else if (powered || st.onGround) fl.glide = 0;
+  if (!st.onGround && agl < 6 && v > 200 / 3.6) { fl.low += dt; if (fl.low > 3) PILOT.lowpass = true; } else fl.low = 0;
+  if (underViaduct(p) && !PILOT.under) PILOT.under = true;
+  // atterrissage : en l'air auparavant, puis arrete (ou presque) au sol
+  if (fl.air && !fl.landedHere && (st.onGround || st.onWater) && v < 3 && fl.groundT > 1) {
+    fl.landedHere = true; fl.air = false; fl.airT = 0;
+    const f = AIRFIELDS.find((a) => inRunway(a, p.x, p.z));
+    if (st.onWater) PILOT.water++;
+    else { PILOT.landings++; if (f) { if (!PILOT.fields.includes(f.id)) PILOT.fields.push(f.id); if (f.H > 300) PILOT.high = (PILOT.high || 0) + 1; if (f.secret) discoverSecret(); say('tour', `Bienvenue à ${f.name}.`); } }
+    if (ENV.night > 0.6) PILOT.night++;
+    if (fl.wasDry) PILOT.dryLanding = true;
+    if (st.chute && st.chute.state === 'open') PILOT.chuteLanding = true;
+    const w = st.windRaw || st.wind || _v.set(0, 0, 0), fw = _t2.copy(FWD).applyQuaternion(st.q).setY(0).normalize();
+    if (Math.abs(w.x * fw.z - w.z * fw.x) > 20 / 3.6) PILOT.xwind = true;
+    if (wx().rain || ENV.weather === 'fog') PILOT.badWx = true;
+    savePilot(); checkAchievements();
+  }
+  fl.cardT += dt; if (fl.cardT > 0.4) { fl.cardT = 0; checkPostcards(); }
+  fl.achT += dt; if (fl.achT > 1.5) { fl.achT = 0; checkAchievements(); }
+  fl.saveT += dt; if (fl.saveT > 6) { fl.saveT = 0; savePilot(); }
+}
+function onAerobatic(kind) {
+  if (kind === 'loop') PILOT.loops++; else PILOT.rolls++;
+  if (!qrun || !qrun.steps || !qrun.steps.some((s) => s.kind === kind)) toast(kind === 'loop' ? 'Boucle !' : 'Tonneau !', 'ok');
+  savePilot(); checkAchievements();
+}
+/* suivi permanent de la voltige (meme hors defi) */
+const aero = { hist: [], pA: 0, rA: 0 };
+function trackFreeAero(dt) {
+  if (qrun && qrun.steps && !qrun.done && !qrun.failed) return;       // deja suivi par le run
+  trackAerobatics(aero, dt); aero.loop = false; aero.roll = false;
+}
+
+/* ============================== PANNEAU : DEFIS, CONTRATS, PLANS ============================== */
+let boardTab = 'challenges';
+const BOARD_TABS = [['challenges', 'Défis'], ['contracts', 'Contrats'], ['plans', 'Plans']];
+function openBoard(tab) {
+  if (tab) boardTab = tab;
+  if (mode === 'fly' && !photo.on) setMode('build');
+  $('board-title').textContent = { challenges: 'Défis chronométrés', contracts: `Contrats · ${spawn.name}`, plans: 'Hangar à plans' }[boardTab];
+  $('board-tabs').innerHTML = BOARD_TABS.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${k === boardTab}" data-tab="${k}">${l}</button>`).join('');
+  $('board-tabs').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openBoard(b.dataset.tab)));
+  const L = $('board-list');
+  if (boardTab === 'challenges') {
+    L.innerHTML = `<p class="journal-intro">Médailles : bronze ${fmt(MEDAL_REWARD[1])} cr, argent ${fmt(MEDAL_REWARD[2])} cr, or ${fmt(MEDAL_REWARD[3])} cr (une seule fois par niveau). Le défi démarre tout de suite avec votre avion actuel.</p>`
+      + CHALLENGES.map((c) => { const r = REC[c.id], active = RUN && RUN.type === 'challenge' && RUN.id === c.id;
+        return `<article class="quest${active ? ' active' : ''}"><div class="q-face medal-face m${r ? r.medal : 0}">${r && r.medal ? '★' : '—'}</div>
+          <div class="q-body"><b>${c.title}</b><span class="muted">départ : ${FIELD(c.start).name}${c.airStart ? ' (en vol)' : ''}${c.needs ? ` · pièce requise : ${PARTS[c.needs].name}` : ''}</span><p>${c.brief}</p>
+          <small>Bronze ${fmtVal(c, c.medals[0])} · argent ${fmtVal(c, c.medals[1])} · or ${fmtVal(c, c.medals[2])}${r && r.best !== null ? ` · record ${fmtVal(c, r.best)}` : ''}</small></div>
+          <div class="q-act">${active ? '<button class="chip" data-cancel="1">Quitter</button> ' : ''}<button class="btn-main small" data-ch="${c.id}">${active ? 'Relancer' : 'Lancer'}</button></div></article>`; }).join('');
+    L.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => startChallenge(b.dataset.ch)));
+  } else if (boardTab === 'contracts') {
+    const list = boardFor(spawn), cap = cargoCapacity();
+    L.innerHTML = `<p class="journal-intro">Contrats proposés au départ de <b>${spawn.name}</b> (changez d'aérodrome avec « Départ »). Charge utile de votre avion : ${cap} kg${licenseMult() > 1 ? ` · bonus brevets ×${licenseMult().toFixed(1).replace('.', ',')}` : ''}.</p>`
+      + list.map((c) => { const q = contractQ(c.id), active = RUN && RUN.type === 'contract' && RUN.id === c.id;
+        const lack = q.cargo && cap < q.cargo ? `<span class="bad">il faut ${q.cargo} kg de charge utile</span>` : q.needs && !design.some((p) => p.type === q.needs) ? `<span class="bad">pièce requise : ${PARTS[q.needs].name}</span>` : '';
+        return `<article class="quest${active ? ' active' : ''}"><div class="q-face" style="background:${{ fret: '#ffb02e', pax: '#8fd0ff', photo: '#c9a2ff', express: '#ff9a7a', feu: '#ff6b4a', largage: '#7fe0d0' }[c.kind]}">${{ fret: 'FR', pax: 'PX', photo: 'PH', express: 'EX', feu: 'FE', largage: 'LG' }[c.kind]}</div>
+          <div class="q-body"><b>${c.title}</b><p>${c.brief}</p><small>${fmt(Math.round(c.reward * licenseMult()))} cr ${lack ? ' · ' + lack : ''}</small></div>
+          <div class="q-act">${active ? '<button class="chip" data-cancel="1">Abandonner</button>' : `<button class="btn-main small" data-ct="${c.id}">Accepter</button>`}</div></article>`; }).join('')
+      + `<p class="muted">${CT.done} contrat${CT.done > 1 ? 's' : ''} rempli${CT.done > 1 ? 's' : ''} au total.</p>`;
+    L.querySelectorAll('[data-ct]').forEach((b) => b.addEventListener('click', () => startContract(b.dataset.ct)));
+  } else {
+    let html = '<h3>Plans tout faits</h3><p class="journal-intro">Votre avion actuel est revendu, le nouveau est acheté (même règle que l\'avion d\'exemple).</p>';
+    html += PLANS.map((p) => { const i = planInfo(p.fn); return `<article class="quest"><div class="q-face" style="background:#8fd0ff">${p.name.slice(0, 2).toUpperCase()}</div>
+      <div class="q-body"><b>${p.name}</b><p>${p.role}</p><small>${i.parts.length} pièces · ${fmt(i.value)} cr${i.locked.length ? ` · <span class="bad">verrouillé : ${[...new Set(i.locked)].join(', ')}</span>` : ''}</small></div>
+      <div class="q-act"><button class="btn-main small" data-plan="${p.id}" ${i.locked.length ? 'disabled' : ''}>Charger</button></div></article>`; }).join('');
+    html += `<h3>Mes emplacements${isSandbox() ? ' (sandbox)' : ''}</h3>`;
+    for (let i = 0; i < SLOTS; i++) {
+      const s = fetchStore(slotKey(i)), v = s ? s.parts.reduce((a, q) => a + (PARTS[q.t] ? PARTS[q.t].price : 0), 0) : 0;
+      html += `<article class="quest slot"><div class="q-face" style="background:${s ? s.paint || '#eef0f3' : 'rgba(255,255,255,0.08)'}">${i + 1}</div>
+        <div class="q-body"><input class="slot-name" data-slotname="${i}" value="${s ? (s.name || `Avion ${i + 1}`).replace(/"/g, '&quot;') : ''}" placeholder="Emplacement vide" aria-label="Nom de l'emplacement ${i + 1}"><small>${s ? `${s.parts.length} pièces · ${fmt(v)} cr` : 'Rien d\'enregistré'}</small></div>
+        <div class="q-act"><button class="chip" data-save="${i}">Enregistrer ici</button>${s ? ` <button class="btn-main small" data-load="${i}">Charger</button>` : ''}</div></article>`;
+    }
+    L.innerHTML = html;
+    L.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => { const p = PLANS.find((x) => x.id === b.dataset.plan); loadPlan(p.fn, `Plan ${p.name}`); }));
+    L.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => {
+      const i = +b.dataset.save, name = L.querySelector(`[data-slotname="${i}"]`).value.trim() || `Avion ${i + 1}`;
+      toast(store(slotKey(i), { ...serial(), name }) ? `« ${name} » enregistré.` : 'Enregistrement impossible ici.', 'ok'); openBoard('plans');
+    }));
+    L.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => {
+      const s = fetchStore(slotKey(+b.dataset.load)); if (!s) return;
+      const locked = s.parts.filter((q) => PARTS[q.t] && !partUnlocked(q.t));
+      if (locked.length) { toast(`Pièces pas encore débloquées : ${[...new Set(locked.map((q) => PARTS[q.t].name))].join(', ')}.`, 'bad'); return; }
+      if (swapDesign(() => deserial(s), `Chargement de « ${s.name || 'avion'} »`)) { $('board').hidden = true; setMode('build'); }
+    }));
+  }
+  L.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', () => { cancelRun(); openBoard(); }));
+  $('board').hidden = false;
+}
+/* encart de l'atelier : quete, defi ou contrat en cours */
+const _updateQuestBoxStory = updateQuestBox;
+updateQuestBox = function () {
+  const el = $('quest-box'); if (!el) return;
+  const def = RUN ? (RUN.type === 'challenge' ? challengeQ(RUN.id) : contractQ(RUN.id)) : null;
+  if (!def) { if (RUN) { RUN = null; store('skyforge.run', null); } if (gameMode === 'story') _updateQuestBoxStory(); else el.innerHTML = '<span class="label">Activité</span><p class="muted">Ouvrez « Défis » ou « Contrats » pour avoir un objectif.</p>'; return; }
+  const cap = cargoCapacity();
+  el.innerHTML = `<span class="label">${RUN.type === 'challenge' ? 'Défi armé' : 'Contrat en cours'}</span><b>${def.title}</b><p>${def.brief}</p>`
+    + (def.cargo ? `<p class="${cap >= def.cargo ? 'ok' : 'bad'}">Cargaison ${def.cargo} kg · charge utile ${cap} kg</p>` : '')
+    + (def.needs && !design.some((p) => p.type === def.needs) ? `<p class="bad">Pièce requise : ${PARTS[def.needs].name}</p>` : '')
+    + (def.start && spawn.id !== def.start ? `<p class="bad">Départ requis : ${FIELD(def.start).name}</p>` : '')
+    + '<button class="chip" id="b-cancel-run">Abandonner</button>';
+  $('b-cancel-run').addEventListener('click', () => { cancelRun(); toast('Abandonné.', ''); });
+};
+
+/* ============================== PAR IMAGE ============================== */
+function worldUpdate(dt) {
+  ENV.t += dt;
+  if (ENV.hourMode === 'cycle' && !menuOpen()) { ENV.hour = (ENV.hour + dt / 75) % 24; }     // 1 h de jeu = 75 s
+  ENV.lightT = (ENV.lightT || 0) + dt;
+  if (ENV.lightT > 0.5) { ENV.lightT = 0; updateLighting(); }
+  updateSky(dt); updateBalloons(); updateBirds(); updateTraffic(dt);
+  animateFire(ENV.t); updateSpot();
+}
+function initWorldExtras(models) {
+  buildViaduct(); buildRuins(); buildRefuge(models);
+}
+function initWorldLate() {
+  buildSky(); buildNightLights(); buildBalloons(); buildBirds(); buildTraffic(); buildPostcards();
+  PILOT = Object.assign(PILOT, fetchStore('skyforge.pilot') || {});
+  ACHV = fetchStore('skyforge.achv') || {}; CARDS = fetchStore('skyforge.cards') || {}; DISC = fetchStore('skyforge.disc') || {};
+  REC = fetchStore('skyforge.records') || {}; CT = Object.assign(CT, fetchStore('skyforge.contracts') || {});
+  RUN = fetchStore('skyforge.run') || null;
+  ENV.hourMode = fetchStore('skyforge.tod') || 'cycle'; ENV.weather = fetchStore('skyforge.weather') || 'fair';
+  ENV.hour = typeof fetchStore('skyforge.hour') === 'number' ? fetchStore('skyforge.hour') : 9;
+  $('tod').value = ENV.hourMode; $('weather').value = ENV.weather;
+  $('tod').addEventListener('change', (e) => { ENV.hourMode = e.target.value; store('skyforge.tod', ENV.hourMode); if (ENV.hourMode === 'cycle') ENV.hour = 9; updateLighting(); });
+  $('weather').addEventListener('change', (e) => { ENV.weather = e.target.value; store('skyforge.weather', ENV.weather); updateLighting(); toast(`Météo : ${wx().name}`, ''); });
+  livery = fetchStore('skyforge.livery') || 'libre';
+  refreshLiveries();
+  $('livery').addEventListener('change', (e) => { applyLivery(e.target.value); store('skyforge.livery', livery); });
+  $('c-paint').addEventListener('input', () => { if (livery !== 'libre') { livery = 'libre'; $('livery').value = 'libre'; store('skyforge.livery', livery); } });
+  $('c-accent').addEventListener('input', () => { if (livery !== 'libre') { livery = 'libre'; $('livery').value = 'libre'; store('skyforge.livery', livery); } });
+  $('b-challenges').addEventListener('click', () => openBoard('challenges'));
+  $('b-contracts').addEventListener('click', () => openBoard('contracts'));
+  $('b-plans').addEventListener('click', () => openBoard('plans'));
+  $('board-close').addEventListener('click', () => { $('board').hidden = true; });
+  setInterval(() => store('skyforge.hour', ENV.hour), 10000);
+  updateLighting();
 }
 
 /* ============================== MODES ============================== */
 let mode = 'build';
 const HELP = {
   build: '<span><kbd>1</kbd>–<kbd>9</kbd> choisir une pièce</span><span><kbd>Clic</kbd> poser</span><span><kbd>Clic droit</kbd> retirer</span><span><kbd>R</kbd> tourner</span><span><kbd>F</kbd> pivoter</span><span><kbd>Glisser</kbd> orbiter</span><span><kbd>Entrée</kbd> voler</span>',
-  fly: '<span><kbd>Maj</kbd>/<kbd>Ctrl</kbd> gaz</span><span><kbd>Z</kbd>/<kbd>S</kbd> piquer / cabrer</span><span><kbd>Q</kbd>/<kbd>D</kbd> roulis</span><span><kbd>A</kbd>/<kbd>E</kbd> lacet</span><span><kbd>Espace</kbd> freins</span><span><kbd>V</kbd> volets</span><span><kbd>P</kbd> parachute / larguer</span><span><kbd>M</kbd> carte</span><span><kbd>R</kbd> recommencer</span><span><kbd>Échap</kbd> atelier</span>',
+  fly: '<span><kbd>Maj</kbd>/<kbd>Ctrl</kbd> gaz</span><span><kbd>Z</kbd>/<kbd>S</kbd> piquer / cabrer</span><span><kbd>Q</kbd>/<kbd>D</kbd> roulis</span><span><kbd>A</kbd>/<kbd>E</kbd> lacet</span><span><kbd>Espace</kbd> freins</span><span><kbd>V</kbd> volets</span><span><kbd>G</kbd> train</span><span><kbd>F</kbd> aérofreins</span><span><kbd>P</kbd> parachute</span><span><kbd>X</kbd> larguer</span><span><kbd>T</kbd> fumée</span><span><kbd>L</kbd> phare</span><span><kbd>C</kbd> caméra</span><span><kbd>O</kbd> photo</span><span><kbd>M</kbd> carte</span><span><kbd>R</kbd> recommencer</span><span><kbd>Échap</kbd> atelier</span>',
 };
 function clearDebris() {
   removeChute(); st.chute = null; clearFx();
@@ -2323,10 +3808,10 @@ function setMode(m) {
     audio.start();
     if (hadDebris || st.crashed) rebuildCraftMeshes();
     setupFlight(); orbit.enabled = false;
-    chase.yaw = 0; chase.pitch = 0.16; chase.dist = 10 + Math.sqrt(design.length) * 2.2; updateChase(0, true);
+    chase.yaw = 0; chase.pitch = camMode === 'chase' ? 0.16 : 0; chase.dist = 10 + Math.sqrt(design.length) * 2.2; cine.at = null; updateCamera(0, true);
   } else {
     if (qrun && qrun.steps && !qrun.done && !qrun.failed) toast('Quête interrompue : elle reste dans votre carnet, relancez le vol quand vous voulez.', '');
-    qrun = null; clearQuestMarkers();
+    qrun = null; clearQuestMarkers(); ghostStop(); ENV.forceHour = null; if (photo.on) togglePhoto(); st.smokeOn = false; st.dropping = false; savePilot();
     orbit.enabled = true; markers.visible = true;
     buildPalette();
     rebuildCraftMeshes();
@@ -2341,12 +3826,17 @@ new ResizeObserver(() => {
   const b = $('topbar').getBoundingClientRect().bottom;
   if (b > 0) document.documentElement.style.setProperty('--stack-top', `${Math.round(b + 14)}px`);
 }).observe($('topbar'));
+// la barre des gaz se place au-dessus de l'aide clavier, quelle que soit sa hauteur
+new ResizeObserver(() => {
+  const h = $('help').offsetHeight;
+  document.documentElement.style.setProperty('--help-h', `${h ? h + 24 : 16}px`);
+}).observe($('help'));
 /* ---------- menu principal (ecran titre, camera qui survole la vallee) ---------- */
 const menuCam = { t: 0 };
 function menuOpen() { return !$('menu').hidden; }
 function openMenu() {
   if (mode === 'fly') setMode('build');
-  $('dialog').hidden = true; $('journal').hidden = true; $('tip').hidden = true;
+  $('dialog').hidden = true; $('journal').hidden = true; $('tip').hidden = true; $('board').hidden = true;
   const n = SAGA.done.length, started = n > 0 || SAGA.introSeen;
   const chap = Math.max(...Object.keys(CHAPTERS).map(Number).filter((c) => chapterUnlocked(c)));
   const active = QUESTS.find((x) => x.id === SAGA.active);
@@ -2432,8 +3922,10 @@ function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return 
 function fetchStore(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 const sessionKey = (m = gameMode) => (m === 'sandbox' ? 'skyforge.sandbox' : 'skyforge.session');   // le sandbox garde son propre avion
 function saveSession() { if (design.length) store(sessionKey(), serial()); }
-$('b-save').addEventListener('click', () => { $('save-msg').textContent = store('skyforge.saved', serial()) ? 'Avion sauvegardé dans ce navigateur.' : 'Sauvegarde impossible ici.'; });
-$('b-load').addEventListener('click', () => { const s = fetchStore('skyforge.saved'); if (s) { if (swapDesign(() => deserial(s), 'Chargement')) $('save-msg').textContent = 'Avion chargé.'; } else $('save-msg').textContent = 'Aucune sauvegarde trouvée.'; });
+$('b-save').addEventListener('click', () => openBoard('plans'));
+$('b-load').addEventListener('click', () => openBoard('plans'));
+// ancienne sauvegarde unique : recopiee dans le premier emplacement libre
+{ const old = fetchStore('skyforge.saved'); if (old && !fetchStore('skyforge.slot0')) store('skyforge.slot0', { ...old, name: 'Ancienne sauvegarde' }); }
 
 /* clavier */
 window.addEventListener('keydown', (e) => {
@@ -2446,6 +3938,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (!$('dialog').hidden) { if (['Enter', 'Space', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); nextDialog(); } return; }
   if (!$('journal').hidden) { if (e.code === 'Escape') $('journal').hidden = true; return; }
+  if (!$('board').hidden) { if (e.code === 'Escape') $('board').hidden = true; return; }
   keys.add(e.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (mode === 'build') {
@@ -2455,11 +3948,25 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Enter') setMode('fly');
     if (e.code === 'Escape') openMenu();
   } else {
+    const ch = (e.key || '').toLowerCase();         // touches lettres : selon la lettre imprimee (AZERTY comme QWERTY)
+    if (photo.on) {
+      if (!e.repeat && ch === 'o') togglePhoto();
+      else if (!e.repeat && (ch === 'p' || e.code === 'Enter')) capturePhoto();
+      else if (e.code === 'Escape') togglePhoto();
+      return;
+    }
     if (e.code === 'KeyR') setMode('fly');
     if (!e.repeat) {   // une touche maintenue ne doit pas deployer puis larguer aussitot
       if (e.code === 'KeyV' && !st.crashed) st.flaps = (st.flaps + 1) % 3;
       if (e.code === 'KeyP') deployChute();
-      if (e.code === 'KeyM') { mapZoom = (mapZoom + 1) % MAP_ZOOMS.length; drawMinimap(); }
+      if (e.code === 'KeyM' || ch === 'm' || ch === ',') { mapZoom = (mapZoom + 1) % MAP_ZOOMS.length; drawMinimap(); }
+      if (ch === 'g') toggleGear();
+      if (ch === 'f') toggleAirbrake();
+      if (ch === 't') toggleSmoke();
+      if (ch === 'x') dropAction();
+      if (ch === 'l') toggleLight();
+      if (ch === 'c') cycleCamera();
+      if (ch === 'o') togglePhoto();
     }
     if (e.code === 'Escape') setMode('build');
   }
@@ -2502,15 +4009,20 @@ function frame() {
   const rawDt = clock.getDelta();
   adaptResolution(rawDt);
   const dt = Math.min(rawDt, 0.05);
-  if (mode === 'fly') {
+  worldUpdate(photo.on ? 0 : dt);
+  if (mode === 'fly' && photo.on) {
+    orbit.update();                        // mode photo : le temps est fige, camera libre
+    sunTarget.copy(craft.position);
+  } else if (mode === 'fly') {
     if (!st.crashed) readControls(dt);
     physicsFrame(dt);
-    if (!st.crashed) { animateParts(dt); audio.set(st.throttle); }
+    flightExtras(dt);
+    if (!st.crashed) { animateParts(dt); audio.set(st.throttle); trackFreeAero(dt); }
     else updateDebris(dt);
     updateFx(dt);
     questUpdate(dt);
     animateQuestMarkers(clock.elapsedTime);
-    updateChase(dt, false);
+    updateCamera(dt, false);
     updateHUD(dt);
     const wreck = debris ? debris[0].o : (debrisBodies.length && !planeBody ? debrisBodies[0].o : null);
     sunTarget.copy(wreck ? wreck.position : craft.position);
@@ -2546,6 +4058,7 @@ async function boot() {
     const hangarSrc = out.hangar.clone(true);
     buildTrees(out.tree, out.hangar);
     buildVillages({ ...out, hangar: hangarSrc });
+    initWorldExtras(out);
     buildMinimapBase();
     $('load-msg').textContent = 'Démarrage du moteur physique…';
     try {
@@ -2559,22 +4072,24 @@ async function boot() {
       RAPIER = null; world = null;
     }
     $('load-bar').style.width = '100%';
+    initWorldLate();
     buildPalette();
     const sel = $('spawn');
-    sel.innerHTML = AIRFIELDS.map((f) => `<option value="${f.id}">${f.name} (${Math.round(f.H)} m)</option>`).join('');
+    refreshSpawnSelect();
     const savedSpawn = fetchStore('skyforge.spawn');
-    const sf = AIRFIELDS.find((f) => f.id === savedSpawn); if (sf) { setSpawn(sf); sel.value = sf.id; }
+    const sf = knownFields().find((f) => f.id === savedSpawn); if (sf) { setSpawn(sf); sel.value = sf.id; }
     sel.addEventListener('change', () => { const f = AIRFIELDS.find((a) => a.id === sel.value); setSpawn(f); store('skyforge.spawn', f.id); if (mode === 'build') setMode('build'); });
     const gm = fetchStore('skyforge.gamemode'); gameMode = ['free', 'sandbox'].includes(gm) ? gm : 'story';
     setFuelInfinite(fetchStore('skyforge.fuelinf') === true);
     const s = fetchStore(sessionKey());
     if (s && s.parts && s.parts.length) deserial(s); else defaultDesign();   // premiere partie : l'avion d'exemple est offert
     const w = fetchStore('skyforge.wallet'); money = typeof w === 'number' ? w : START_MONEY; updateWallet();
+    if (livery !== 'libre') applyLivery(livery, true);
     setMode('build');
     $('loading').hidden = true;
     updateQuestBox();
     openMenu();
-    if (location.hash.includes('debug')) window.__sf = { SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
+    if (location.hash.includes('debug')) window.__sf = { ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
       clearTo: () => { design = [{ type: 'cockpit', ry: 0, rz: 0, mirror: false, pos: new THREE.Vector3() }]; }, mirrorOf, push: (c) => design.push(c), rapier: () => !!(RAPIER && world), body: () => planeBody, debris: () => debrisBodies, renderer, scene, world: () => world, eq: () => eventQueue };
     requestAnimationFrame(frame);
   } catch (err) {
