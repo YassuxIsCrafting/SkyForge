@@ -1507,9 +1507,15 @@ function stepRapier(dt) {
     (F, P) => planeBody.applyImpulseAtPoint(rv(imp.copy(F).multiplyScalar(dt)), rv(P), true),
     (T) => planeBody.applyTorqueImpulse(rv(imp.copy(T).multiplyScalar(dt)), true),
     (o, d, max) => {
+      // Le rayon de Rapier rate parfois le relief quand il tombe pile sur une arete de la grille du heightfield
+      // (ex. la roue avant au centre de la piste principale, x = 0) : la roue s'enfoncait et le cockpit percutait la piste.
+      // On le double par le calcul analytique du relief (meme surface) et on garde le contact le plus proche ;
+      // Rapier reste utile pour les batiments.
       const hit = world.castRayAndGetNormal(new RAPIER.Ray(rv(o), rv(d)), max, true, undefined, groups(0xffff, G_TERRAIN), undefined, planeBody);
-      if (!hit) return null;
+      const ground = castTerrain(o, d, max);
+      if (!hit) return ground;
       const toi = hit.toi !== undefined ? hit.toi : hit.timeOfImpact;
+      if (ground && ground.toi < toi) return ground;
       return { toi, normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z) };
     });
   for (const rec of st.parts) if (!rec.broken) pointVel(toWorld(rec.r, _t1), rec.vPre);   // vitesses avant le choc
