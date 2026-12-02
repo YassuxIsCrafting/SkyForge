@@ -126,9 +126,10 @@
     <span class="rp-group" id="rp-cams"><button class="chip" data-rcam="follow" title="Tourne autour de l'avion et le suit">Suivre</button><button class="chip" data-rcam="tripod" title="Caméra posée là où elle est, qui vise l'avion">Trépied</button><button class="chip" data-rcam="free" title="Caméra libre : rien ne la suit">Libre</button><button class="chip" data-rcam="chase">Poursuite</button><button class="chip" data-rcam="cine">Cinéma</button><button class="chip" data-rcam="cockpit">Cockpit</button></span>
     <span class="spacer"></span>
     <button class="chip" id="rp-shot">Photo</button>
+    <button class="chip rec" id="rp-rec" title="Filme le replay depuis la position actuelle jusqu'à la fin (V). Changez de caméra pendant l'enregistrement pour monter vos plans.">● Vidéo</button>
     <button class="btn-main small" id="rp-exit">Quitter</button>
   </div>
-  <small class="muted" id="rp-hint">Glisser : tourner · molette / pincer : zoom · clic droit / deux doigts : déplacer · Espace : pause · ← → : avancer · C : caméra</small>
+  <small class="muted" id="rp-hint">Glisser : tourner · molette / pincer : zoom · clic droit / deux doigts : déplacer · Espace : pause · ← → : avancer · C : caméra · V : filmer</small>
 </div>
 
 <div id="rotate" role="alert"><div><b>Tournez votre téléphone</b><p>SkyForge se joue à l'horizontale.</p></div></div>
@@ -4126,7 +4127,7 @@ function startReplay() {
 }
 function stopReplay() {
   if (!replay.on) return;
-  replay.t = replay.t1; applyReplayFrame(0);
+  stopVideo(); replay.t = replay.t1; applyReplayFrame(0);
   replay.on = false; document.body.classList.remove('replay-mode'); $('replay').hidden = true;
   orbit.enabled = false; orbit.maxPolarAngle = replay.saved.maxPolar; orbit.maxDistance = replay.saved.maxD; orbit.minDistance = replay.saved.minD; orbit.enablePan = replay.saved.pan;
   camMode = replay.saved.cam; camera.fov = 55; camera.updateProjectionMatrix();
@@ -4195,7 +4196,58 @@ function updateReplay(dt) {
   }
   replay.last.copy(P);
   refreshReplayUI();
+  // video : pause avec le replay, arret automatique a la fin (apres une demi-seconde sur la derniere image)
+  if (vrec.mr) {
+    const mr = vrec.mr;
+    if (replay.t >= replay.t1) { if (!vrec.endAt) vrec.endAt = performance.now(); else if (performance.now() - vrec.endAt > 600) { vrec.endAt = 0; stopVideo(); } }
+    else if (!replay.playing && mr.state === 'recording') mr.pause();
+    else if (replay.playing && mr.state === 'paused') mr.resume();
+    refreshRecUI();
+  }
 }
+/* ---------- export video : on filme le canevas 3D (sans l'interface) pendant que le replay se joue ----------
+   L'enregistrement suit le temps reel : on peut changer de camera, de vitesse ou mettre en pause pendant qu'il tourne,
+   la video reprend exactement ce qu'on voit. Il s'arrete tout seul a la fin du replay et le fichier se telecharge. */
+const vrec = { mr: null, chunks: [], t0: 0, mime: '', ext: 'webm' };
+function pickVideoType() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  const types = [['video/mp4;codecs=avc1', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9', 'webm'], ['video/webm;codecs=vp8', 'webm'], ['video/webm', 'webm']];
+  for (const [m, ext] of types) if (MediaRecorder.isTypeSupported(m)) return { m, ext };
+  return null;
+}
+function startVideo() {
+  if (vrec.mr) return;
+  const type = pickVideoType();
+  if (!type || !canvas.captureStream) { toast('Ce navigateur ne sait pas enregistrer de vidéo. Utilisez « Photo » ou un enregistreur d\'écran.', 'bad'); return; }
+  if (replay.t >= replay.t1 - 0.05) replay.t = replay.t0;                 // a la fin : on refilme depuis le debut
+  const stream = canvas.captureStream(60);
+  const px = canvas.width * canvas.height;
+  try { vrec.mr = new MediaRecorder(stream, { mimeType: type.m, videoBitsPerSecond: Math.round(clamp(px * 6, 4e6, 16e6)) }); }
+  catch (e) { toast('Enregistrement vidéo impossible ici.', 'bad'); return; }
+  vrec.chunks = []; vrec.mime = type.m; vrec.ext = type.ext; vrec.t0 = performance.now();
+  vrec.mr.ondataavailable = (e) => { if (e.data && e.data.size) vrec.chunks.push(e.data); };
+  vrec.mr.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(vrec.chunks, { type: vrec.mime.split(';')[0] });
+    vrec.mr = null; refreshRecUI();
+    if (!blob.size) { toast('La vidéo est vide.', 'bad'); return; }
+    const a = document.createElement('a'), d = new Date();
+    a.href = URL.createObjectURL(blob); a.download = `skyforge-replay-${d.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${vrec.ext}`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast(`Vidéo enregistrée dans vos téléchargements (${(blob.size / 1e6).toFixed(1).replace('.', ',')} Mo, ${vrec.ext.toUpperCase()}).`, 'ok');
+  };
+  vrec.mr.start(500);
+  replay.playing = true; refreshReplayUI(); refreshRecUI();
+  toast('Enregistrement… changez de caméra quand vous voulez. Il s\'arrête à la fin du replay.', '');
+}
+function stopVideo() { if (vrec.mr && vrec.mr.state !== 'inactive') vrec.mr.stop(); }
+function refreshRecUI() {
+  const b = $('rp-rec'), on = !!vrec.mr;
+  b.classList.toggle('on', on);
+  b.textContent = on ? `■ Arrêter ${Math.floor((performance.now() - vrec.t0) / 1000)} s` : '● Vidéo';
+  document.body.classList.toggle('recording', on);
+}
+$('rp-rec').addEventListener('click', () => (vrec.mr ? stopVideo() : startVideo()));
 $('b-replay').addEventListener('click', () => startReplay());
 $('rp-exit').addEventListener('click', () => stopReplay());
 $('rp-play').addEventListener('click', () => { if (!replay.playing && replay.t >= replay.t1 - 0.05) replay.t = replay.t0; replay.playing = !replay.playing; refreshReplayUI(); });
@@ -4211,6 +4263,7 @@ function replayKey(e) {
   else if (e.code === 'ArrowRight') { e.preventDefault(); replay.t = Math.min(replay.t1, replay.t + 2); }
   else if (ch === 'c') cycleReplayCam();
   else if (ch === 'p') capturePhoto();
+  else if (ch === 'v' && !e.repeat) $('rp-rec').click();
   else if (e.code === 'Escape' || ch === 'y') stopReplay();
 }
 
@@ -4524,7 +4577,7 @@ async function boot() {
     $('loading').hidden = true;
     updateQuestBox();
     openMenu();
-    if (location.hash.includes('debug')) window.__sf = { recordFrame, startReplay, stopReplay, updateReplay, replay, recd, applyQuality, sellAt, ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
+    if (location.hash.includes('debug')) window.__sf = { vrec, startVideo, stopVideo, recordFrame, startReplay, stopReplay, updateReplay, replay, recd, applyQuality, sellAt, ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
       clearTo: () => { design = [{ type: 'cockpit', ry: 0, rz: 0, mirror: false, pos: new THREE.Vector3() }]; }, mirrorOf, push: (c) => design.push(c), rapier: () => !!(RAPIER && world), body: () => planeBody, debris: () => debrisBodies, renderer, scene, world: () => world, eq: () => eventQueue };
     requestAnimationFrame(frame);
   } catch (err) {

@@ -400,3 +400,4 @@ body.replay-mode .toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) 
 body.touch #rp-hint { display: none; }
 body.compact #replay { padding: 7px 10px; gap: 5px; }
 body.compact #replay .chip { padding: 5px 8px; font-size: 0.8rem; }
+#rp-rec.on { background: #c8281e; border-color: #c8281e; color: #fff; animation: blink 1s steps(2) infinite; }
