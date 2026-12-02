@@ -4220,8 +4220,18 @@ function startVideo() {
   const type = pickVideoType();
   if (!type || !canvas.captureStream) { toast('Ce navigateur ne sait pas enregistrer de vidéo. Utilisez « Photo » ou un enregistreur d\'écran.', 'bad'); return; }
   if (replay.t >= replay.t1 - 0.05) replay.t = replay.t0;                 // a la fin : on refilme depuis le debut
-  const stream = canvas.captureStream(60);
-  const px = canvas.width * canvas.height;
+  // On filme une copie a taille FIXE (au plus 1920 x 1080, multiples de 16) : si le canevas du jeu changeait de
+  // taille en cours d'enregistrement (resolution adaptative, fenetre redimensionnee), l'encodeur H.264 produisait
+  // une video illisible (images grises, erreurs de decodage).
+  const asp = canvas.width / canvas.height;
+  let W = Math.min(1920, canvas.width), H = W / asp; if (H > 1080) { H = 1080; W = H * asp; }
+  W = Math.max(320, Math.round(W / 16) * 16); H = Math.max(192, Math.round(H / 16) * 16);
+  vrec.cv = document.createElement('canvas'); vrec.cv.width = W; vrec.cv.height = H;
+  vrec.ctx = vrec.cv.getContext('2d', { alpha: false });
+  vrec.ctx.fillStyle = '#000'; vrec.ctx.fillRect(0, 0, W, H); vrec.ctx.drawImage(canvas, 0, 0, W, H);
+  const stream = vrec.cv.captureStream(0);                 // une image par image dessinee (requestFrame), meme si l'onglet ralentit
+  vrec.track = stream.getVideoTracks()[0];
+  const px = W * H;
   try { vrec.mr = new MediaRecorder(stream, { mimeType: type.m, videoBitsPerSecond: Math.round(clamp(px * 6, 4e6, 16e6)) }); }
   catch (e) { toast('Enregistrement vidéo impossible ici.', 'bad'); return; }
   vrec.chunks = []; vrec.mime = type.m; vrec.ext = type.ext; vrec.t0 = performance.now();
@@ -4229,7 +4239,7 @@ function startVideo() {
   vrec.mr.onstop = () => {
     stream.getTracks().forEach((t) => t.stop());
     const blob = new Blob(vrec.chunks, { type: vrec.mime.split(';')[0] });
-    vrec.mr = null; refreshRecUI();
+    vrec.mr = null; vrec.ctx = null; vrec.cv = null; vrec.track = null; refreshRecUI();
     if (!blob.size) { toast('La vidéo est vide.', 'bad'); return; }
     const a = document.createElement('a'), d = new Date();
     a.href = URL.createObjectURL(blob); a.download = `skyforge-replay-${d.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${vrec.ext}`;
@@ -4239,6 +4249,12 @@ function startVideo() {
   vrec.mr.start(500);
   replay.playing = true; refreshReplayUI(); refreshRecUI();
   toast('Enregistrement… changez de caméra quand vous voulez. Il s\'arrête à la fin du replay.', '');
+}
+// copie l'image qui vient d'etre rendue dans le canevas video, puis la pousse dans l'enregistrement
+function videoFrame() {
+  if (!vrec.ctx) return;
+  vrec.ctx.drawImage(canvas, 0, 0, vrec.cv.width, vrec.cv.height);
+  if (vrec.track && vrec.track.requestFrame) vrec.track.requestFrame();
 }
 function stopVideo() { if (vrec.mr && vrec.mr.state !== 'inactive') vrec.mr.stop(); }
 function refreshRecUI() {
@@ -4477,6 +4493,7 @@ const sunTarget = new THREE.Vector3(), lastSunTarget = new THREE.Vector3(Infinit
 let PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5), PR_MIN = Math.min(0.6, PR_MAX);   // PR_MAX suit le reglage de qualite
 const perf = { pr: PR_MAX, acc: 0, n: 0, good: 0, warm: 2 };
 function adaptResolution(rawDt) {
+  if (vrec.mr) return;                                     // pendant un enregistrement video, la resolution reste figee
   if (document.hidden || rawDt > 0.25) return;            // onglet cache ou pause : mesure non representative
   perf.acc += rawDt; perf.n++;
   if (perf.acc < 1) return;
@@ -4526,6 +4543,7 @@ function frame() {
     renderer.shadowMap.needsUpdate = true; shadowDirty = false; lastSunTarget.copy(sunTarget);
   }
   renderer.render(scene, camera);
+  if (vrec.mr && vrec.ctx) videoFrame();
   requestAnimationFrame(frame);
 }
 
@@ -4577,7 +4595,7 @@ async function boot() {
     $('loading').hidden = true;
     updateQuestBox();
     openMenu();
-    if (location.hash.includes('debug')) window.__sf = { vrec, startVideo, stopVideo, recordFrame, startReplay, stopReplay, updateReplay, replay, recd, applyQuality, sellAt, ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
+    if (location.hash.includes('debug')) window.__sf = { vrec, startVideo, stopVideo, videoFrame, recordFrame, startReplay, stopReplay, updateReplay, replay, recd, applyQuality, sellAt, ENV, PILOT: () => PILOT, REC: () => REC, CT: () => CT, startChallenge, startContract, boardFor, openBoard, PLANS, planInfo, windAt, updateLighting, POSTCARDS: () => POSTCARDS, traffic, unlock, ACHV: () => ACHV, CARDS: () => CARDS, togglePhoto, cycleCamera, rival, SAGA, QUESTS, acceptQuest, qrun: () => qrun, questTarget, openJournal, questUpdate, updateHUD, money: () => money, setMoney, earn, designValue, st, K, setMode, keys, physicsFrame, design: () => design, analyse, heightRaw, terrainH, camera, orbit, AIRFIELDS, fieldWorld, attach, rebuild: rebuildCraftMeshes, defaultDesign, deployChute,
       clearTo: () => { design = [{ type: 'cockpit', ry: 0, rz: 0, mirror: false, pos: new THREE.Vector3() }]; }, mirrorOf, push: (c) => design.push(c), rapier: () => !!(RAPIER && world), body: () => planeBody, debris: () => debrisBodies, renderer, scene, world: () => world, eq: () => eventQueue };
     requestAnimationFrame(frame);
   } catch (err) {
