@@ -1,0 +1,8 @@
+{
+  "appId": "com.skyforge.game",
+  "appName": "SkyForge",
+  "webDir": "app-dist",
+  "android": {
+    "backgroundColor": "#0b1116"
+  }
+}

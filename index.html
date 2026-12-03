@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>SkyForge</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
@@ -3267,14 +3268,45 @@ function togglePhoto() {
     clock.getDelta();                       // pas de saut de physique au retour
   }
 }
+// Enregistre un fichier (photo, vidéo).
+// Navigateur et appli .exe : téléchargement classique. Renvoie 'download'.
+// Appli Android (Capacitor) : une WebView ignore <a download>, donc on écrit le fichier
+// dans le cache de l'appli puis on ouvre le menu de partage (Galerie, Drive…). Renvoie 'share'.
+function isNativeApp() { const c = window.Capacitor; return !!(c && c.isNativePlatform && c.isNativePlatform()); }
+function bytesToBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function saveBlob(blob, name) {
+  if (!isNativeApp()) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    return 'download';
+  }
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const CHUNK = 3 * 1024 * 1024;   // multiple de 3 : les morceaux base64 se recollent sans trou
+  for (let i = 0; i < bytes.length || i === 0; i += CHUNK) {
+    const opt = { path: name, directory: 'CACHE', data: bytesToBase64(bytes.subarray(i, i + CHUNK)) };
+    if (i === 0) await Filesystem.writeFile(opt); else await Filesystem.appendFile(opt);
+  }
+  const { uri } = await Filesystem.getUri({ path: name, directory: 'CACHE' });
+  try { await Share.share({ title: name, files: [uri] }); }
+  catch (e) { if (!/cancel/i.test(String(e && e.message || e))) throw e; }   // partage annulé : pas une erreur
+  return 'share';
+}
+function stampName(prefix, ext) {
+  return `${prefix}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`;
+}
 function capturePhoto() {
   renderer.render(scene, camera);
   canvas.toBlob((b) => {
     if (!b) { toast('Capture impossible dans ce navigateur.', 'bad'); return; }
-    const a = document.createElement('a'), d = new Date();
-    a.href = URL.createObjectURL(b); a.download = `skyforge-${d.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Photo enregistrée dans vos téléchargements.', 'ok');
+    saveBlob(b, stampName('skyforge', 'png'))
+      .then((how) => toast(how === 'share' ? 'Photo prête : choisissez où l\'enregistrer.' : 'Photo enregistrée dans vos téléchargements.', 'ok'))
+      .catch((e) => { console.error(e); toast('Impossible d\'enregistrer la photo.', 'bad'); });
     unlock('photo');
   }, 'image/png');
 }
@@ -4241,10 +4273,10 @@ function startVideo() {
     const blob = new Blob(vrec.chunks, { type: vrec.mime.split(';')[0] });
     vrec.mr = null; vrec.ctx = null; vrec.cv = null; vrec.track = null; refreshRecUI();
     if (!blob.size) { toast('La vidéo est vide.', 'bad'); return; }
-    const a = document.createElement('a'), d = new Date();
-    a.href = URL.createObjectURL(blob); a.download = `skyforge-replay-${d.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${vrec.ext}`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast(`Vidéo enregistrée dans vos téléchargements (${(blob.size / 1e6).toFixed(1).replace('.', ',')} Mo, ${vrec.ext.toUpperCase()}).`, 'ok');
+    const ext = vrec.ext, size = `${(blob.size / 1e6).toFixed(1).replace('.', ',')} Mo, ${ext.toUpperCase()}`;
+    saveBlob(blob, stampName('skyforge-replay', ext))
+      .then((how) => toast(how === 'share' ? `Vidéo prête (${size}) : choisissez où l'enregistrer.` : `Vidéo enregistrée dans vos téléchargements (${size}).`, 'ok'))
+      .catch((e) => { console.error(e); toast('Impossible d\'enregistrer la vidéo.', 'bad'); });
   };
   vrec.mr.start(500);
   replay.playing = true; refreshReplayUI(); refreshRecUI();
@@ -4604,8 +4636,9 @@ async function boot() {
   }
 }
 boot();
-// installable / hors ligne : seulement servi en http(s) depuis son propre site (pas dans un cadre d'aperçu)
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && window.top === window && !location.hash.includes('nosw')) {
+// installable / hors ligne : seulement servi en http(s) depuis son propre site (pas dans un cadre d'aperçu,
+// ni dans l'appli Android qui a déjà tous ses fichiers)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && window.top === window && !location.hash.includes('nosw') && !isNativeApp()) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* pas de cache hors ligne ici, le jeu marche quand meme */ });
 }
 </script>
