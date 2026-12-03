@@ -2,6 +2,7 @@
 // La page est servie depuis app-dist/ par un protocole interne app://skyforge/ :
 // les modules ES, l'importmap et fetch() des modèles ne marchent pas en file://.
 const { app, BrowserWindow, Menu, protocol, net, shell } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -17,6 +18,16 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
+
+// Langue choisie dans l'installateur (lang.txt à côté de l'exe). Le jeu ne l'utilise que si le
+// joueur n'a encore rien choisi dans les paramètres. Version portable : pas de fichier,
+// le jeu prend la langue du système.
+function installerLang() {
+  try {
+    const l = fs.readFileSync(path.join(path.dirname(process.execPath), 'lang.txt'), 'utf8').trim();
+    return l === 'fr' || l === 'en' ? `?deflang=${l}` : '';
+  } catch { return ''; }
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -48,7 +59,7 @@ function createWindow() {
     if (!url.startsWith('app://skyforge/')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); }
   });
 
-  win.loadURL('app://skyforge/index.html');
+  win.loadURL('app://skyforge/index.html' + installerLang());
 }
 
 app.on('second-instance', () => {

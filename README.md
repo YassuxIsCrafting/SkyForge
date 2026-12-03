@@ -19,3 +19,14 @@ Pour l'APK : Android Studio installé, `JAVA_HOME` pointant vers son JDK
 (`C:\Program Files\Android\Android Studio\jbr`), et `android/local.properties` contenant
 `sdk.dir=C:/Users/<vous>/AppData/Local/Android/Sdk` (barres obliques). Gradle télécharge
 lui-même le JDK 21 demandé par Capacitor.
+
+## Langues (français / anglais)
+
+Le français est la langue source, écrite directement dans `index.html`. Les textes affichés passent
+par `tr('texte')` ou `trf('texte {0}', valeur)`, et `lang/en.js` donne l'anglais (clé = texte français).
+Un texte absent de `lang/en.js` reste en français.
+
+- **Choix de la langue** : Paramètres (☰) › Langue. Par défaut : langue choisie dans l'installateur
+  Windows, sinon langue du système. `?lang=en` dans l'adresse force une langue.
+- **Après avoir ajouté ou changé un texte** : `node tools/i18n/check.mjs` liste ce qui manque
+  dans `lang/en.js` et les textes français oubliés sans `tr()`.

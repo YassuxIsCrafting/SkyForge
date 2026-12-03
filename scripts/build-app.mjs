@@ -76,6 +76,7 @@ async function main() {
   await fs.writeFile(path.join(OUT, 'index.html'), html);
   for (const f of ['style.css', 'icon.svg', 'manifest.webmanifest']) await copy(path.join(ROOT, f), path.join(OUT, f));
   await fs.cp(path.join(ROOT, 'models'), path.join(OUT, 'models'), { recursive: true });
+  await fs.cp(path.join(ROOT, 'lang'), path.join(OUT, 'lang'), { recursive: true });
 
   console.log(`app-dist prêt (${addons.length} addons three.js, polices et Rapier en local)`);
 }
