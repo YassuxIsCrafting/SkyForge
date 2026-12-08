@@ -9,7 +9,7 @@
     "build:app": "node scripts/build-app.mjs",
     "icons": "node scripts/make-icons.mjs && capacitor-assets generate --android --iconBackgroundColor #0b1116 --splashBackgroundColor #0b1116 --splashBackgroundColorDark #0b1116",
     "android:sync": "npm run build:app && cap sync android",
-    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
+    "android:apk": "npm run android:sync && cd android && .\\gradlew.bat assembleDebug",
     "android:open": "npm run android:sync && cap open android",
     "desktop": "npm run build:app && electron .",
     "desktop:exe": "npm run build:app && electron-builder --win"
