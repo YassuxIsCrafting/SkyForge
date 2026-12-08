@@ -573,7 +573,7 @@ const PARTS = {
   tailwheel: { cat: tr('Train'), price: 200,     file: 'tailwheel', name: tr('Roulette de queue'), mass: 8,   kind: 'wheel', top: 0.2, wheelR: 0.18, cda: 0.02, info: tr('Petite roue arrière (train classique).') },
   float:     { cat: tr('Train'), chap: 2, price: 2200,     file: 'float',    name: tr("Flotteur d'hydravion"), mass: 45, kind: 'float', volume: 1.2, cda: 0.14, info: tr('Flotteur de 4,5 m (1,2 m³) : décollez et amerrissez sur le lac.') },
   tank:      { cat: tr('Équipement'), price: 900, file: 'tank',    name: tr('Réservoir'),          mass: 30,  fuel: 180, kind: 'tank', cda: 0.06, info: tr('180 kg de carburant supplémentaire.') },
-  chute:     { cat: tr('Équipement'), chap: 2, price: 2500, file: 'chute',   name: tr('Parachute de cellule'), mass: 25, kind: 'chute', chuteArea: 200, cda: 0.02, info: tr('Touche P : descend tout l\'avion sous voile.') },
+  chute:     { cat: tr('Équipement'), chap: 2, price: 2500, file: 'chute',   name: tr('Parachute de cellule'), mass: 25, kind: 'chute', chuteArea: 200, cda: 0.02, info: tr('Touche P : descend tout l\'avion sous voile. Se déchire au-dessus de 270 km/h ; plusieurs parachutes s\'ouvrent ensemble et tiennent plus vite.') },
   // ---- nouvelles pieces ----
   winglet:   { cat: 'Surfaces', chap: 2, price: 700, file: 'winglet', name: tr("Saumon d'aile"),      mass: 8,   kind: 'winglet', mirror: true, cda: 0.008, info: tr('Au bout des ailes : -18 % de traînée induite (la paire).') },
   airbrake:  { cat: 'Surfaces', chap: 3, price: 1200, file: 'airbrake', name: tr('Aérofreins'),        mass: 22,  kind: 'airbrake', cda: 0.02, cdaOpen: 0.9, info: tr('Touche F : descendre fort sans prendre de vitesse.') },
@@ -875,6 +875,8 @@ function updateStats() {
   if (a.floatVol) rows.push([tr('Flottabilité'), trf("{0} kg (avion {1} kg)", Math.round(a.floatVol * 1000), Math.round(a.M))]);
   if (a.batt) rows.push([tr('Batterie'), trf("{0} kWh · {1} min à 75 %", a.batt, Math.round(a.batt / a.battUse * 60))]);
   if (a.waterCap) rows.push([tr('Soute à eau'), trf("{0} kg (vide au départ)", a.waterCap)]);
+  const nChute = design.filter((p) => PARTS[p.type].kind === 'chute').length;
+  if (nChute) rows.push([tr('Parachutes'), trf('{0} · déchirure à {1} km/h', nChute, Math.round(chuteRipSpeed(nChute) * 3.6))]);
   rows.push([tr('Charge utile'), `${cargoCapacity()} kg`]);
   $('stat-grid').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   const b = $('balance'); b.className = 'balance';
@@ -1181,7 +1183,7 @@ function setupFlight() {
   st.parts = []; st.surfaces = []; st.engines = []; st.wheels = []; st.floats = []; st.lost = []; st.span = 2;
   st.fuel = a.fuel; st.fuelMax = a.fuel; st.flaps = 0; st.massT = 0;
   removeChute(); st.chute = null;
-  st.chuteRec = null;
+  st.chuteRec = null; st.chuteRecs = [];
   // nouveaux equipements
   st.batt = a.batt; st.battMax = a.batt; st.waterCap = a.waterCap; st.water = 0; st.dropping = false;
   st.gearUp = false; st.gearT = 0; st.hasRetract = design.some((p) => PARTS[p.type].retract);
@@ -1203,7 +1205,7 @@ function setupFlight() {
       for (const f of [-0.38, -0.13, 0.13, 0.38]) keel.push(r.clone().addScaledVector(fwd, f * len).addScaledVector(up, bot));
       st.floats.push({ rec, keel, fwd, up });
     }
-    if (d.kind === 'chute') st.chuteRec = rec;
+    if (d.kind === 'chute') { st.chuteRec = st.chuteRec || rec; st.chuteRecs.push(rec); }
     if (d.kind === 'smoke') st.smokeRecs.push(rec);
     if (d.kind === 'light') st.lightRecs.push(rec);
     if (d.kind === 'scoop') { rec.water = 0; st.scoopRecs.push(rec); }
@@ -1454,15 +1456,25 @@ function computeForces(dt, apply, torque, cast) {
     });
   }
 
-  // --- parachute de cellule
+  // --- parachutes de cellule : toutes les voiles s'ouvrent ensemble, chacune tire depuis sa pièce
   const ch = st.chute;
   if (ch && ch.state === 'open') {
     ch.t += dt;
-    const P = toWorld(ch.rec.r, new THREE.Vector3()), vp = airVel(P, new THREE.Vector3()), v = vp.length();
     ch.infl = Math.min(1, (ch.t / 1.8) ** 2);                        // gonflage en ~2 s
-    if (v > 75 && ch.infl > 0.02) { ch.state = 'ripped'; st.lost.push(tr('Parachute (déchiré au-dessus de 270 km/h)')); }
-    else if (v > 0.3) apply(vp.clone().multiplyScalar(-0.5 * rho * v * 1.3 * ch.rec.d.chuteArea * ch.infl), P);
-    ch.P = P; ch.v = vp;
+    const live = ch.canopies.filter((c) => !c.rec.broken);
+    if (!live.length) ch.state = 'ripped';
+    else {
+      let vmax = 0;
+      for (const c of live) { c.P = toWorld(c.rec.r, new THREE.Vector3()); c.v = airVel(c.P, new THREE.Vector3()); vmax = Math.max(vmax, c.v.length()); }
+      const lim = chuteRipSpeed(live.length);
+      if (vmax > lim && ch.infl > 0.02) {
+        ch.state = 'ripped';
+        st.lost.push(live.length > 1 ? trf('{0} parachutes (déchirés au-dessus de {1} km/h)', live.length, Math.round(lim * 3.6))
+          : trf('Parachute (déchiré au-dessus de {0} km/h)', Math.round(lim * 3.6)));
+      } else {
+        for (const c of live) { const v = c.v.length(); if (v > 0.3) apply(c.v.clone().multiplyScalar(-0.5 * rho * v * 1.3 * c.rec.d.chuteArea * ch.infl), c.P); }
+      }
+    }
   }
 
   // --- carburant : la masse diminue en volant
@@ -1894,56 +1906,77 @@ function updatePhysTag() {
   el.textContent = RAPIER && world ? tr('Physique : Rapier') : tr('Physique : mode secours');
 }
 
-/* ---------- voile du parachute ---------- */
-let chuteVis = null;
+/* ---------- voiles des parachutes ---------- */
+// Plusieurs parachutes s'ouvrent en grappe : le choc d'ouverture se répartit entre les voiles,
+// donc la vitesse de déchirure monte avec leur nombre (racine carrée : 1 → 270 km/h, 2 → 382, 4 → 540).
+const CHUTE_RIP = 75;   // m/s pour une seule voile
+function chuteRipSpeed(n) { return CHUTE_RIP * Math.sqrt(Math.max(1, n)); }
+let chuteVis = [];
 function buildChuteVisual() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 64;
   const g = c.getContext('2d');
   for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#e8571c'; g.fillRect(i * 32, 0, 32, 64); }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 14, 0, Math.PI * 2, 0, Math.PI * 0.42),
-    new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.85 }));
-  canopy.castShadow = true;
-  const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 2 * 3), 3));
-  const lines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x2b2b2b }));
-  lines.frustumCulled = false;
-  scene.add(canopy, lines);
-  chuteVis = { canopy, lines };
+  const mat = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.85 });
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x2b2b2b });
+  for (const cn of st.chute.canopies) {
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), mat);
+    canopy.castShadow = true;
+    const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 2 * 3), 3));
+    const lines = new THREE.LineSegments(lineGeo, lineMat);
+    lines.frustumCulled = false;
+    scene.add(canopy, lines);
+    const v = { canopy, lines, cn };
+    chuteVis.push(v);
+  }
+}
+function removeVis(v) {
+  scene.remove(v.canopy, v.lines);
+  v.canopy.geometry.dispose(); v.lines.geometry.dispose();
 }
 function removeChute() {
-  if (!chuteVis) return;
-  scene.remove(chuteVis.canopy, chuteVis.lines);
-  chuteVis.canopy.geometry.dispose(); chuteVis.lines.geometry.dispose();
-  chuteVis = null;
+  for (const v of chuteVis) removeVis(v);
+  chuteVis = [];
 }
-// touche P : 1er appui = deployer, 2e appui = larguer la voile (comme une vraie poignee de largage).
+// touche P : 1er appui = deployer, 2e appui = larguer les voiles (comme une vraie poignee de largage).
 // Un parachute de cellule ne se replie pas en vol : une fois largue, il est perdu pour ce vol.
 function deployChute() {
   if (st.crashed) return;
-  if (!st.chuteRec) { toast(tr('Pas de parachute sur cet avion : ajoutez la pièce « Parachute de cellule ».'), 'bad'); return; }
+  if (!st.chuteRecs.length) { toast(tr('Pas de parachute sur cet avion : ajoutez la pièce « Parachute de cellule ».'), 'bad'); return; }
   if (st.chute && st.chute.state === 'open') { st.chute.state = 'cut'; removeChute(); toast(tr('Parachute largué.'), ''); return; }
-  if (st.chute || st.chuteRec.broken) { toast(tr('Parachute déjà utilisé pour ce vol.'), 'bad'); return; }
-  st.chute = { rec: st.chuteRec, state: 'open', t: 0, infl: 0, P: null, v: new THREE.Vector3() };
+  const live = st.chuteRecs.filter((r) => !r.broken);
+  if (st.chute || !live.length) { toast(tr('Parachute déjà utilisé pour ce vol.'), 'bad'); return; }
+  st.chute = { canopies: live.map((rec) => ({ rec, P: null, v: new THREE.Vector3() })), state: 'open', t: 0, infl: 0 };
   buildChuteVisual();
-  toast(tr('Parachute déployé · P à nouveau pour le larguer.'), 'ok');
+  if (live.length > 1) toast(trf('{0} parachutes déployés, ils tiennent jusqu\'à {1} km/h · P à nouveau pour les larguer.', live.length, Math.round(chuteRipSpeed(live.length) * 3.6)), 'ok');
+  else toast(tr('Parachute déployé · P à nouveau pour le larguer.'), 'ok');
 }
 function updateChuteVisual() {
-  const ch = st.chute; if (!ch || !chuteVis) return;
-  if (ch.state === 'ripped' || ch.rec.broken) { removeChute(); return; }
-  if (!ch.P) return;
-  const R = Math.sqrt(ch.rec.d.chuteArea / Math.PI) * (0.15 + 0.85 * ch.infl);
-  const dir = ch.v.lengthSq() > 1 ? ch.v.clone().normalize().negate() : UP.clone();
-  const center = ch.P.clone().addScaledVector(dir, 3 + 15 * Math.sqrt(ch.infl));
-  const cq = new THREE.Quaternion().setFromUnitVectors(UP, dir);
-  chuteVis.canopy.position.copy(center); chuteVis.canopy.quaternion.copy(cq); chuteVis.canopy.scale.set(R, R * 0.75, R);
-  const pos = chuteVis.lines.geometry.attributes.position;
-  const rimY = Math.cos(Math.PI * 0.42) * R * 0.75, rimR = Math.sin(Math.PI * 0.42) * R;
-  for (let i = 0; i < 16; i++) {
-    const a = i / 16 * Math.PI * 2;
-    const rim = new THREE.Vector3(Math.cos(a) * rimR, rimY, Math.sin(a) * rimR).applyQuaternion(cq).add(center);
-    pos.setXYZ(i * 2, ch.P.x, ch.P.y, ch.P.z); pos.setXYZ(i * 2 + 1, rim.x, rim.y, rim.z);
-  }
-  pos.needsUpdate = true;
+  const ch = st.chute; if (!ch || !chuteVis.length) return;
+  if (ch.state === 'ripped') { removeChute(); return; }
+  const n = chuteVis.length;
+  chuteVis = chuteVis.filter((v) => { if (v.cn.rec.broken) { removeVis(v); return false; } return true; });
+  chuteVis.forEach((vis, k) => {
+    const cn = vis.cn; if (!cn.P) return;
+    const R = Math.sqrt(cn.rec.d.chuteArea / Math.PI) * (0.15 + 0.85 * ch.infl);
+    const dir = cn.v.lengthSq() > 1 ? cn.v.clone().normalize().negate() : UP.clone();
+    const cq = new THREE.Quaternion().setFromUnitVectors(UP, dir);
+    const center = cn.P.clone().addScaledVector(dir, 3 + 15 * Math.sqrt(ch.infl));
+    if (n > 1) {   // grappe : les voiles s'écartent en cercle pour ne pas se superposer
+      const a = (k / n) * Math.PI * 2;
+      const side = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).applyQuaternion(cq);
+      center.addScaledVector(side, R * 1.05);
+    }
+    vis.canopy.position.copy(center); vis.canopy.quaternion.copy(cq); vis.canopy.scale.set(R, R * 0.75, R);
+    const pos = vis.lines.geometry.attributes.position;
+    const rimY = Math.cos(Math.PI * 0.42) * R * 0.75, rimR = Math.sin(Math.PI * 0.42) * R;
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2;
+      const rim = new THREE.Vector3(Math.cos(a) * rimR, rimY, Math.sin(a) * rimR).applyQuaternion(cq).add(center);
+      pos.setXYZ(i * 2, cn.P.x, cn.P.y, cn.P.z); pos.setXYZ(i * 2 + 1, rim.x, rim.y, rim.z);
+    }
+    pos.needsUpdate = true;
+  });
 }
 
 /* animations des pieces */
